@@ -1,0 +1,383 @@
+{
+  "scwblimma::make_design": {
+    "purpose": "Represent covariates for gene-wise regression on samples.",
+    "assumptions": "Every selected sample has one finite value for each coefficient and the design has full column rank and positive residual degrees of freedom.",
+    "algorithm": "Form indicator columns from group labels or assemble the complete supplied numeric design by explicit sample and coefficient keys.",
+    "definition": "A group indicator is one for its group and zero elsewhere. Explicit design entries are retained on their supplied scale.",
+    "outputs": "A design-entry table in coefficient-major order. Sample IDs are native bundle cell IDs.",
+    "computation": "Complete numeric design assembled in memory.",
+    "reproducibility": "No random sampling. Default group order uses radix sorting.",
+    "compatibility": "Consumes categorical metadata vectors or explicit numeric design records.",
+    "limitations": "The caller selects covariates and defines any interactions or intercept explicitly.",
+    "references": "R reference manual for model.matrix and limma 3.64.3 reference manual for lmFit.",
+    "capabilities": {
+      "method": "design_matrix"
+    },
+    "validation": [
+      {
+        "reference": "Direct limma 3.64.3 calls and deterministic ID-keyed synthetic counts",
+        "scope": "96 genes and 18 samples in three groups with six repeated subject blocks",
+        "check": "numerical_agreement",
+        "result": "Requires direct agreement for identities, numeric outputs and decisions at the relevant workflow step",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identifiers and decision calls"
+      }
+    ]
+  },
+  "scwblimma::voom": {
+    "purpose": "Prepare RNA counts for weighted gene-wise regression.",
+    "assumptions": "Use sample-level counts and a suitable full-rank design. Supply effective library sizes if selected feature sums are unsuitable.",
+    "algorithm": "Calculate log2 counts per million, fit a LOWESS mean\u2013variance trend and derive observation-level precision weights.",
+    "definition": "Use limma voom on the admitted count matrix with the effective library sizes, normalization, span and optional block correlation.",
+    "outputs": "Paired log2 CPM and positive precision weight matrices with the selected feature and sample IDs.",
+    "computation": "Whole selected matrix is realized after bounded column reads.",
+    "reproducibility": "No random sampling.",
+    "compatibility": "Use the paired output matrices as expression and precision weights for lm_fit or duplicate_correlation.",
+    "limitations": "External DGEList offsets, prior weights and plotting are outside the interface.",
+    "references": "limma 3.64.3 reference manual, section voom.",
+    "capabilities": {
+      "method": "voom"
+    },
+    "validation": [
+      {
+        "reference": "Direct limma 3.64.3 calls and deterministic ID-keyed synthetic counts",
+        "scope": "96 genes and 18 samples in three groups with six repeated subject blocks",
+        "check": "numerical_agreement",
+        "result": "Requires direct agreement for identities, numeric outputs and decisions at the relevant workflow step",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identifiers and decision calls"
+      }
+    ]
+  },
+  "scwblimma::voom_quality": {
+    "purpose": "Estimate both abundance-dependent precision and sample quality for RNA counts.",
+    "assumptions": "Use suitable replicated samples, a full-rank design and positive library sizes.",
+    "algorithm": "Use limma voomWithQualityWeights with a gene-by-gene or REML sample variance model and optional within-block correlation.",
+    "definition": "Multiply per-observation voom precision by the estimated sample quality factor as implemented by limma.",
+    "outputs": "Pair log2 CPM and combined precision matrices with a table of relative sample quality weights.",
+    "computation": "Whole selected matrix and sample variance model are computed in memory.",
+    "reproducibility": "No random sampling.",
+    "compatibility": "Read observation weights as a matrix for duplicate_correlation or lm_fit. The quality weight table describes the sample factor already included.",
+    "limitations": "Variance design and quality strata retain limma defaults.",
+    "references": "limma 3.64.3 reference manual, section voomWithQualityWeights.",
+    "capabilities": {
+      "method": "voom_quality_weights"
+    },
+    "validation": [
+      {
+        "reference": "Direct limma 3.64.3 calls and deterministic ID-keyed synthetic counts",
+        "scope": "96 genes and 18 samples in three groups with six repeated subject blocks",
+        "check": "numerical_agreement",
+        "result": "Requires direct agreement for identities, numeric outputs and decisions at the relevant workflow step",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identifiers and decision calls"
+      }
+    ]
+  },
+  "scwblimma::duplicate_correlation": {
+    "purpose": "Estimate one consensus within-block correlation for repeated samples.",
+    "assumptions": "Samples align to a full-rank design and block assignments containing repeated observations. At least two residual degrees of freedom are required.",
+    "algorithm": "Call limma duplicateCorrelation with the admitted expression and optional precision weights.",
+    "definition": "Transform gene-wise correlations to Fisher z, trim the configured proportion from each tail, average and transform back.",
+    "outputs": "One row carrying the consensus, number of estimable feature correlations and design and block digests.",
+    "computation": "Fit gene-wise correlation models in memory.",
+    "reproducibility": "No random sampling.",
+    "compatibility": "Reuse in downstream voom or fitting when the design and block labels agree, including a two-pass voom workflow.",
+    "limitations": "Uses sample blocks. Microarray spot duplicates and per-feature correlation output are outside scope.",
+    "references": "limma 3.64.3 reference manual, section duplicateCorrelation.",
+    "capabilities": {
+      "method": "consensus_correlation"
+    },
+    "validation": [
+      {
+        "reference": "Direct limma 3.64.3 calls and deterministic ID-keyed synthetic counts",
+        "scope": "96 genes and 18 samples in three groups with six repeated subject blocks",
+        "check": "numerical_agreement",
+        "result": "Requires direct agreement for identities, numeric outputs and decisions at the relevant workflow step",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identifiers and decision calls"
+      }
+    ]
+  },
+  "scwblimma::lm_fit": {
+    "purpose": "Fit a reusable native limma model for each selected feature.",
+    "assumptions": "Use finite expression values on the intended log scale, a full-rank design and positive precision weights if supplied.",
+    "algorithm": "Call limma lmFit with a shared design and optional within-block covariance.",
+    "definition": "Fit least squares for independent observations or generalized least squares with the prescribed block correlation.",
+    "outputs": "An authenticated native MArrayLM payload and a fit summary recording its dimensions and methods.",
+    "computation": "Whole selected expression and optional weights are realized in memory.",
+    "reproducibility": "Store the original fit and its limma version. No random sampling.",
+    "compatibility": "Use the staged or retained model with evaluate_ebayes or evaluate_treat.",
+    "limitations": "No robust regression, missing measurements or zero precision weights.",
+    "references": "limma 3.64.3 reference manual, section lmFit.",
+    "capabilities": {
+      "method": "linear_fit"
+    },
+    "validation": [
+      {
+        "reference": "Direct limma 3.64.3 calls and deterministic ID-keyed synthetic counts",
+        "scope": "96 genes and 18 samples in three groups with six repeated subject blocks",
+        "check": "numerical_agreement",
+        "result": "Requires direct agreement for identities, numeric outputs and decisions at the relevant workflow step",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identifiers and decision calls"
+      },
+      {
+        "reference": "Direct limma 3.64.3 contrast evaluations",
+        "scope": "Three separately evaluated contrasts in a fresh process using one promoted fit",
+        "check": "fresh_process_replay",
+        "result": "Requires direct agreement and confirms no fit operation ran in the consumer process",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identities and decision calls"
+      }
+    ]
+  },
+  "scwblimma::make_contrasts": {
+    "purpose": "Create explicit linear hypotheses from named design coefficients.",
+    "assumptions": "Use finite nonzero linear combinations of a valid design basis.",
+    "algorithm": "Validate ordinary linear arithmetic and delegate numeric evaluation to limma makeContrasts.",
+    "definition": "Each contrast is one vector of weights on the ordered design coefficients.",
+    "outputs": "A contrast-entry table with names, coefficients, values and digest of the originating sample-keyed design.",
+    "computation": "Evaluate at most 64 small arithmetic expressions against the design basis.",
+    "reproducibility": "No random sampling.",
+    "compatibility": "Reuse a contrast table for fits built with the identical sample-keyed design.",
+    "limitations": "Does not evaluate arbitrary R calls or nonlinear functions.",
+    "references": "limma 3.64.3 reference manual, section makeContrasts.",
+    "capabilities": {
+      "method": "linear_contrasts"
+    },
+    "validation": [
+      {
+        "reference": "Direct limma 3.64.3 calls and deterministic ID-keyed synthetic counts",
+        "scope": "96 genes and 18 samples in three groups with six repeated subject blocks",
+        "check": "numerical_agreement",
+        "result": "Requires direct agreement for identities, numeric outputs and decisions at the relevant workflow step",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identifiers and decision calls"
+      },
+      {
+        "reference": "Direct limma 3.64.3 contrast evaluations",
+        "scope": "Three separately evaluated contrasts in a fresh process using one promoted fit",
+        "check": "fresh_process_replay",
+        "result": "Requires direct agreement and confirms no fit operation ran in the consumer process",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identities and decision calls"
+      }
+    ]
+  },
+  "scwblimma::evaluate_ebayes": {
+    "purpose": "Report moderated differential expression tests from an existing fit.",
+    "assumptions": "Supply an unmoderated fit and optional contrasts on its exact design basis.",
+    "algorithm": "Apply contrasts.fit, eBayes, topTable and decideTests using the stated options.",
+    "definition": "Use moderated statistics and optional abundance trend or robust prior estimation. Adjust ranked P values over fitted features within each contrast.",
+    "outputs": "Per-contrast ranked features and directional decisions over all fitted features.",
+    "computation": "Reuse fit coefficients, variance and covariance without rereading expression.",
+    "reproducibility": "No random sampling. Use the same limma version as the original fit.",
+    "compatibility": "Accepts staged and retained models with optional exact-design contrasts.",
+    "limitations": "Reports individual contrasts. Joint F-statistic ranking is outside scope.",
+    "references": "limma 3.64.3 reference manual, section contrasts.fit, eBayes, topTable and decideTests.",
+    "capabilities": {
+      "method": "moderated_t"
+    },
+    "validation": [
+      {
+        "reference": "Direct limma 3.64.3 calls and deterministic ID-keyed synthetic counts",
+        "scope": "96 genes and 18 samples in three groups with six repeated subject blocks",
+        "check": "numerical_agreement",
+        "result": "Requires direct agreement for identities, numeric outputs and decisions at the relevant workflow step",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identifiers and decision calls"
+      },
+      {
+        "reference": "Direct limma 3.64.3 contrast evaluations",
+        "scope": "Three separately evaluated contrasts in a fresh process using one promoted fit",
+        "check": "fresh_process_replay",
+        "result": "Requires direct agreement and confirms no fit operation ran in the consumer process",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identities and decision calls"
+      }
+    ]
+  },
+  "scwblimma::evaluate_treat": {
+    "purpose": "Test whether differential expression exceeds a specified minimum true magnitude.",
+    "assumptions": "Supply an unmoderated fit, a nonnegative minimum log2 effect and optional exact-design contrasts.",
+    "algorithm": "Apply contrasts.fit, treat, topTable and decideTests using the thresholded moderated tests.",
+    "definition": "Test the null of absolute true effect at or below lfc. Adjust ranked P values over fitted features within each contrast.",
+    "outputs": "Per-contrast ranked features and directional decisions, without posterior log odds.",
+    "computation": "Reuse fit coefficients, variance and covariance without rereading expression.",
+    "reproducibility": "No random sampling. Use the same limma version as the original fit.",
+    "compatibility": "Accepts staged and retained models. Choose a log2 input scale for log2 fold-change hypotheses.",
+    "limitations": "Supports separate or global directional testing. Joint F-statistic ranking is outside scope.",
+    "references": "limma 3.64.3 reference manual, section contrasts.fit, treat, topTable and decideTests.",
+    "capabilities": {
+      "method": "minimum_effect"
+    },
+    "validation": [
+      {
+        "reference": "Direct limma 3.64.3 calls and deterministic ID-keyed synthetic counts",
+        "scope": "96 genes and 18 samples in three groups with six repeated subject blocks",
+        "check": "numerical_agreement",
+        "result": "Requires direct agreement for identities, numeric outputs and decisions at the relevant workflow step",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identifiers and decision calls"
+      }
+    ]
+  },
+  "scwblimma::contrast_fit": {
+    "purpose": "Transform the coefficients and covariance of an unmoderated fit with limma contrasts.fit.",
+    "assumptions": "The source model and design represent the intended experiment and use log-scale expression.",
+    "algorithm": "Transform the coefficients and covariance of an unmoderated fit with limma contrasts.fit.",
+    "definition": "Transform the coefficients and covariance of an unmoderated fit with limma contrasts.fit.",
+    "outputs": "Unmoderated contrasted MArrayLM and fitted dimensions.",
+    "computation": "Consume a verified model payload in memory. Preserve original feature and sample order.",
+    "reproducibility": "Deterministic with the same limma version and input model.",
+    "compatibility": "Requires a compatible scwbLimma model from the same limma version.",
+    "limitations": "No expression refitting or changes to the fitted sample or gene axes.",
+    "references": "limma 3.64.3 reference manual for contrasts.fit, eBayes, treat, topTable and decideTests.",
+    "capabilities": {
+      "method": "contrast_fit"
+    },
+    "validation": [
+      {
+        "reference": "Direct limma 3.64.3 calls and deterministic ID-keyed synthetic counts",
+        "scope": "96 genes and 18 samples in three groups with six repeated subject blocks",
+        "check": "numerical_agreement",
+        "result": "Requires direct agreement for identities, numeric outputs and decisions at the relevant workflow step",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identifiers and decision calls"
+      }
+    ]
+  },
+  "scwblimma::moderate_ebayes": {
+    "purpose": "Estimate posterior variances with limma eBayes.",
+    "assumptions": "The source model and design represent the intended experiment and use log-scale expression.",
+    "algorithm": "Estimate posterior variances with limma eBayes.",
+    "definition": "Estimate posterior variances with limma eBayes.",
+    "outputs": "Moderated MArrayLM with posterior log odds and a dimension summary.",
+    "computation": "Consume a verified model payload in memory. Preserve original feature and sample order.",
+    "reproducibility": "Deterministic with the same limma version and input model.",
+    "compatibility": "Requires a compatible scwbLimma model from the same limma version.",
+    "limitations": "No expression refitting or changes to the fitted sample or gene axes.",
+    "references": "limma 3.64.3 reference manual for contrasts.fit, eBayes, treat, topTable and decideTests.",
+    "capabilities": {
+      "method": "moderate_ebayes"
+    },
+    "validation": [
+      {
+        "reference": "Direct limma 3.64.3 calls and deterministic ID-keyed synthetic counts",
+        "scope": "96 genes and 18 samples in three groups with six repeated subject blocks",
+        "check": "numerical_agreement",
+        "result": "Requires direct agreement for identities, numeric outputs and decisions at the relevant workflow step",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identifiers and decision calls"
+      }
+    ]
+  },
+  "scwblimma::moderate_treat": {
+    "purpose": "Apply limma treat against a minimum absolute log fold change.",
+    "assumptions": "The source model and design represent the intended experiment and use log-scale expression.",
+    "algorithm": "Apply limma treat against a minimum absolute log fold change.",
+    "definition": "Apply limma treat against a minimum absolute log fold change.",
+    "outputs": "Thresholded MArrayLM and fitted dimensions.",
+    "computation": "Consume a verified model payload in memory. Preserve original feature and sample order.",
+    "reproducibility": "Deterministic with the same limma version and input model.",
+    "compatibility": "Requires a compatible scwbLimma model from the same limma version.",
+    "limitations": "No expression refitting or changes to the fitted sample or gene axes.",
+    "references": "limma 3.64.3 reference manual for contrasts.fit, eBayes, treat, topTable and decideTests.",
+    "capabilities": {
+      "method": "moderate_treat"
+    },
+    "validation": [
+      {
+        "reference": "Direct limma 3.64.3 calls and deterministic ID-keyed synthetic counts",
+        "scope": "96 genes and 18 samples in three groups with six repeated subject blocks",
+        "check": "numerical_agreement",
+        "result": "Requires direct agreement for identities, numeric outputs and decisions at the relevant workflow step",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identifiers and decision calls"
+      }
+    ]
+  },
+  "scwblimma::report_ebayes": {
+    "purpose": "Use topTable and decideTests on an empirical Bayes model.",
+    "assumptions": "The source model and design represent the intended experiment and use log-scale expression.",
+    "algorithm": "Use topTable and decideTests on an empirical Bayes model.",
+    "definition": "Use topTable and decideTests on an empirical Bayes model.",
+    "outputs": "Ranked feature statistics with log odds and directional calls.",
+    "computation": "Consume a verified model payload in memory. Preserve original feature and sample order.",
+    "reproducibility": "Deterministic with the same limma version and input model.",
+    "compatibility": "Requires a compatible scwbLimma model from the same limma version.",
+    "limitations": "No expression refitting or changes to the fitted sample or gene axes.",
+    "references": "limma 3.64.3 reference manual for contrasts.fit, eBayes, treat, topTable and decideTests.",
+    "capabilities": {
+      "method": "report_ebayes"
+    },
+    "validation": [
+      {
+        "reference": "Direct limma 3.64.3 calls and deterministic ID-keyed synthetic counts",
+        "scope": "96 genes and 18 samples in three groups with six repeated subject blocks",
+        "check": "numerical_agreement",
+        "result": "Requires direct agreement for identities, numeric outputs and decisions at the relevant workflow step",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identifiers and decision calls"
+      }
+    ]
+  },
+  "scwblimma::report_treat": {
+    "purpose": "Use topTable and decideTests on a thresholded model.",
+    "assumptions": "The source model and design represent the intended experiment and use log-scale expression.",
+    "algorithm": "Use topTable and decideTests on a thresholded model.",
+    "definition": "Use topTable and decideTests on a thresholded model.",
+    "outputs": "Ranked feature statistics and directional calls.",
+    "computation": "Consume a verified model payload in memory. Preserve original feature and sample order.",
+    "reproducibility": "Deterministic with the same limma version and input model.",
+    "compatibility": "Requires a compatible scwbLimma model from the same limma version.",
+    "limitations": "No expression refitting or changes to the fitted sample or gene axes.",
+    "references": "limma 3.64.3 reference manual for contrasts.fit, eBayes, treat, topTable and decideTests.",
+    "capabilities": {
+      "method": "report_treat"
+    },
+    "validation": [
+      {
+        "reference": "Direct limma 3.64.3 calls and deterministic ID-keyed synthetic counts",
+        "scope": "96 genes and 18 samples in three groups with six repeated subject blocks",
+        "check": "numerical_agreement",
+        "result": "Requires direct agreement for identities, numeric outputs and decisions at the relevant workflow step",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identifiers and decision calls"
+      }
+    ]
+  },
+  "scwblimma::top_table": {
+    "purpose": "Rank selected coefficients with limma topTable using native moderated t or joint F evidence.",
+    "assumptions": "The source model and design represent the intended experiment and use log-scale expression.",
+    "algorithm": "Rank selected coefficients with limma topTable using native moderated t or joint F evidence.",
+    "definition": "Rank selected coefficients with limma topTable using native moderated t or joint F evidence.",
+    "outputs": "One row per ranked gene and selected coefficient, with shared evidence for a joint F test.",
+    "computation": "Consume a verified model payload in memory. Preserve original feature and sample order.",
+    "reproducibility": "Deterministic with the same limma version and input model.",
+    "compatibility": "Requires a compatible scwbLimma model from the same limma version.",
+    "limitations": "No expression refitting or changes to the fitted sample or gene axes.",
+    "references": "limma 3.64.3 reference manual for contrasts.fit, eBayes, treat, topTable and decideTests.",
+    "capabilities": {
+      "method": "top_table"
+    },
+    "validation": [
+      {
+        "reference": "Direct limma 3.64.3 calls and deterministic ID-keyed synthetic counts",
+        "scope": "96 genes and 18 samples in three groups with six repeated subject blocks",
+        "check": "numerical_agreement",
+        "result": "Requires direct agreement for identities, numeric outputs and decisions at the relevant workflow step",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identifiers and decision calls"
+      }
+    ]
+  },
+  "scwblimma::decide_tests": {
+    "purpose": "Apply limma decideTests to the entire model at the chosen error threshold.",
+    "assumptions": "The source model and design represent the intended experiment and use log-scale expression.",
+    "algorithm": "Apply limma decideTests to the entire model at the chosen error threshold.",
+    "definition": "Apply limma decideTests to the entire model at the chosen error threshold.",
+    "outputs": "Directional gene-level calls for every coefficient without topTable filtering.",
+    "computation": "Consume a verified model payload in memory. Preserve original feature and sample order.",
+    "reproducibility": "Deterministic with the same limma version and input model.",
+    "compatibility": "Requires a compatible scwbLimma model from the same limma version.",
+    "limitations": "No expression refitting or changes to the fitted sample or gene axes.",
+    "references": "limma 3.64.3 reference manual for contrasts.fit, eBayes, treat, topTable and decideTests.",
+    "capabilities": {
+      "method": "decide_tests"
+    },
+    "validation": [
+      {
+        "reference": "Direct limma 3.64.3 calls and deterministic ID-keyed synthetic counts",
+        "scope": "96 genes and 18 samples in three groups with six repeated subject blocks",
+        "check": "numerical_agreement",
+        "result": "Requires direct agreement for identities, numeric outputs and decisions at the relevant workflow step",
+        "tolerance": "Maximum absolute numeric error 1e-10 and exact identifiers and decision calls"
+      }
+    ]
+  }
+}

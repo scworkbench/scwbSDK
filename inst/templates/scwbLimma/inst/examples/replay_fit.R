@@ -1,0 +1,5 @@
+library(scworkbench)
+source(system.file("examples", "workflow_helpers.R", package = "scwbLimma", mustWork = TRUE))
+args <- commandArgs(TRUE)
+stopifnot(length(args) == 3L)
+replay(args[[1L]], readRDS(args[[2L]]), args[[3L]])

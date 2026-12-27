@@ -1,0 +1,24 @@
+Package: scwbFastMNN
+Type: Package
+Title: Fast Mutual Nearest Neighbour Correction for scworkbench
+Version: 0.1.0
+Authors@R: person("Pilot", "Reviewer", email = "maintainer@example.org", role = c("aut", "cre"))
+Description: Runs batchelor fast mutual nearest neighbour batch correction on
+    normalized RNA expression. Publishes corrected cell coordinates and merge
+    diagnostics through scworkbench operation contracts.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Imports:
+    batchelor (>= 1.24.0),
+    Matrix,
+    S4Vectors,
+    SingleCellExperiment,
+    scwbBioc (>= 0.1.0),
+    scworkbench (>= 0.1.14),
+    withr
+Suggests:
+    BPCells,
+    scwbClient (>= 0.2.13),
+    scwbRNA,
+    scwbRepresentation,
+    scwbSDK (>= 0.5.0)

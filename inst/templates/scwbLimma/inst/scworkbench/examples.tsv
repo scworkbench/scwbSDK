@@ -1,0 +1,16 @@
+operation	file	arguments
+scwblimma::make_design	workflow.R	-
+scwblimma::voom	workflow.R	-
+scwblimma::voom_quality	workflow.R	-
+scwblimma::duplicate_correlation	workflow.R	-
+scwblimma::lm_fit	workflow.R	-
+scwblimma::make_contrasts	workflow.R	-
+scwblimma::evaluate_ebayes	workflow.R	-
+scwblimma::evaluate_treat	workflow.R	-
+scwblimma::contrast_fit	workflow.R	-
+scwblimma::moderate_ebayes	workflow.R	-
+scwblimma::moderate_treat	workflow.R	-
+scwblimma::report_ebayes	workflow.R	-
+scwblimma::report_treat	workflow.R	-
+scwblimma::top_table	workflow.R	-
+scwblimma::decide_tests	workflow.R	-

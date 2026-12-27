@@ -1,0 +1,304 @@
+{
+  "backend": "R",
+  "entry_point": "scwbFastMNN::register_operation_pack",
+  "namespace": "scwbfastmnn",
+  "operations": [
+    {
+      "name": "fast_mnn",
+      "qualified_name": "scwbfastmnn::fast_mnn",
+      "title": "Correct RNA batches with fastMNN",
+      "description": "Estimate mutual nearest neighbour corrections in a joint PCA of normalized RNA. Use the corrected coordinates for cell-level comparisons where batches share biological populations.",
+      "runner": ".run_fast_mnn",
+      "dependencies": [
+        {
+          "disposition": "required",
+          "import_probe": "wb_partition_axis",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "requirement_id": "scworkbench_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.14"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "make_sce",
+          "kind": "r_package",
+          "name": "scwbBioc",
+          "requirement_id": "scwbbioc_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "fastMNN",
+          "kind": "r_package",
+          "name": "batchelor",
+          "requirement_id": "batchelor_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.24.0"
+          }
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "chunk_size": {
+            "type": "integer",
+            "default": 2000.0,
+            "minimum": 1.0
+          },
+          "d": {
+            "type": "integer",
+            "default": 50,
+            "minimum": 2
+          },
+          "k": {
+            "type": "integer",
+            "default": 20,
+            "minimum": 1
+          },
+          "cos_norm": {
+            "type": "boolean",
+            "default": true
+          },
+          "ndist": {
+            "type": "number",
+            "default": 3.0,
+            "exclusiveMinimum": 0.0
+          },
+          "min_batch_skip": {
+            "type": "number",
+            "default": 0.0,
+            "minimum": 0.0
+          },
+          "batch_order": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "minItems": 2,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "default": null
+          },
+          "seed": {
+            "type": "integer",
+            "default": 1,
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "space_id_out": {
+            "type": "string",
+            "default": "fast_mnn",
+            "minLength": 1
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "matrix",
+          "kind": "matrix",
+          "matrix_contract": {
+            "measurement": "log1p_relative_counts",
+            "feature_types": [
+              "gene"
+            ]
+          },
+          "participation": "selected",
+          "read_mode": "ordered_cells",
+          "block_size_parameter": "chunk_size",
+          "reader_name": "matrix_chunks"
+        },
+        {
+          "name": "batch",
+          "kind": "cell_vector",
+          "participation": "selected",
+          "vector_contract": {
+            "role": "any",
+            "value_kinds": [
+              "categorical"
+            ]
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "space",
+          "kind": "space",
+          "axis_source": "matrix",
+          "space_id_parameter": "space_id_out"
+        },
+        {
+          "name": "merges",
+          "kind": "obs_table",
+          "entity_kind": "merge_step",
+          "table_type": "fast_mnn_merges"
+        }
+      ],
+      "promotion_closure": {
+        "space": [
+          "space",
+          "merges"
+        ],
+        "merges": [
+          "merges"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "rna",
+          "integration",
+          "batch correction",
+          "fastmnn",
+          "embedding"
+        ],
+        "inputs": [
+          {
+            "name": "matrix",
+            "label": "Log-normalized RNA",
+            "help": "Finite nonnegative natural log1p relative counts with shared gene rows and cells in columns. A staged or retained scwbRNA normalized matrix can supply this input."
+          },
+          {
+            "name": "batch",
+            "label": "Batch labels",
+            "help": "Categorical technical batch per cell. Every admitted cell needs a nonempty label. Pass a staged or retained cell vector explicitly."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "chunk_size",
+            "type": "int",
+            "help": "Maximum cells per input read. The full selected assay and method workspace must fit in memory."
+          },
+          {
+            "name": "d",
+            "type": "int",
+            "help": "Number of corrected components. Minimum is two for a native space. Maximum is the smaller of selected gene count and selected cell count minus one."
+          },
+          {
+            "name": "k",
+            "type": "int",
+            "help": "Number of neighbours for MNN detection. Must be less than the size of every admitted batch."
+          },
+          {
+            "name": "cos_norm",
+            "type": "bool",
+            "help": "Use cosine normalization before PCA. Each admitted cell must have a positive expression norm when enabled."
+          },
+          {
+            "name": "ndist",
+            "type": "dbl",
+            "help": "Bandwidth multiplier of the median neighbour distance for the correction kernel."
+          },
+          {
+            "name": "min_batch_skip",
+            "type": "dbl",
+            "help": "Skip corrections with a relative batch effect below this threshold."
+          },
+          {
+            "name": "batch_order",
+            "type": "string_vec",
+            "help": "Batch labels in progressive merge order. Supply every admitted label once. NULL sorts labels in radix order."
+          },
+          {
+            "name": "seed",
+            "type": "int",
+            "help": "Local RNG seed for the Bioconductor PCA. The caller's RNG state is restored."
+          },
+          {
+            "name": "space_id_out",
+            "type": "string",
+            "help": "New identifier for the corrected space."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "space",
+            "description": "Corrected cell-by-component coordinates in fastMNN1, fastMNN2, and subsequent component order. Use Euclidean distances for cell-level neighbour search or visualization. The client presents two-component results as cell_id, x and y."
+          },
+          {
+            "name": "merges",
+            "description": "One row per progressive merge in execution order. Interpret pair counts and relative effect sizes with the corrected coordinates.",
+            "columns": [
+              {
+                "name": "step",
+                "type": "integer",
+                "description": "One-based merge index."
+              },
+              {
+                "name": "left_batches",
+                "type": "character",
+                "description": "Prior reference batch labels encoded as comma-separated quoted strings."
+              },
+              {
+                "name": "right_batch",
+                "type": "character",
+                "description": "Batch label added to the reference."
+              },
+              {
+                "name": "n_pairs",
+                "type": "integer",
+                "description": "Number of mutual nearest neighbour pairs found."
+              },
+              {
+                "name": "relative_batch_size",
+                "type": "double",
+                "description": "Relative magnitude of the batch effect reported by batchelor."
+              },
+              {
+                "name": "skipped",
+                "type": "logical",
+                "description": "Whether batchelor skipped correction at this merge."
+              }
+            ]
+          }
+        ]
+      },
+      "parameter_axes": [
+        {
+          "name": "corrected_components",
+          "policy": "integer_parameter_axis_v1",
+          "parameter": "d",
+          "minimum": 2,
+          "maximum": {
+            "source": "typed_slice_rank_upper_bound_v1",
+            "typed_slice_read": "matrix_chunks",
+            "cell_offset": -1,
+            "feature_offset": 0
+          },
+          "labels": {
+            "policy": "prefix_one_based_v1",
+            "prefix": "fastMNN"
+          }
+        }
+      ],
+      "dimension_policies": [
+        {
+          "output": "space",
+          "policy": "cell_by_parameter_axis_v1",
+          "cell_axis": {
+            "source": "typed_slice_read_v1",
+            "typed_slice_read": "matrix_chunks"
+          },
+          "dimension_axis": "corrected_components",
+          "row_order": "typed_slice_cell_order_v1",
+          "column_order": "parameter_axis_order_v1"
+        }
+      ]
+    }
+  ],
+  "package": {
+    "name": "scwbFastMNN",
+    "version": "0.1.0"
+  },
+  "schema_version": "scworkbench.operation_pack.current"
+}

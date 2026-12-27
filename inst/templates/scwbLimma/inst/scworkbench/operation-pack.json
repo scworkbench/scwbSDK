@@ -1,0 +1,4150 @@
+{
+  "backend": "R",
+  "entry_point": "scwbLimma::register_operation_pack",
+  "namespace": "scwblimma",
+  "operations": [
+    {
+      "name": "make_design",
+      "qualified_name": "scwblimma::make_design",
+      "title": "Construct a sample-by-coefficient design",
+      "description": "Build a no-intercept design from a categorical sample vector, or explicitly provide every sample/coefficient/value entry of a numeric design.",
+      "runner": ".run_make_design",
+      "dependencies": [
+        {
+          "disposition": "required",
+          "import_probe": "wb_prim_model_ref",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "requirement_id": "scworkbench_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.15"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "validate_library_sizes",
+          "kind": "r_package",
+          "name": "scwbBioc",
+          "requirement_id": "scwbbioc_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.2"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "voomWithQualityWeights",
+          "kind": "r_package",
+          "name": "limma",
+          "requirement_id": "limma_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=3.64.3"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "mixedModel2Fit",
+          "kind": "r_package",
+          "name": "statmod",
+          "requirement_id": "statmod_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.5.0"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "digest",
+          "kind": "r_package",
+          "name": "digest",
+          "requirement_id": "digest_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.6.0"
+          }
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "minItems": 1,
+            "maxItems": 100000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "sample_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "coefficient": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "value": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "sample_id",
+                "coefficient",
+                "value"
+              ]
+            },
+            "default": null
+          },
+          "group_order": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "default": null
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "group",
+          "kind": "cell_vector",
+          "participation": "selected",
+          "required": false,
+          "vector_contract": {
+            "role": "any",
+            "value_kinds": [
+              "categorical"
+            ]
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "design",
+          "kind": "obs_table",
+          "entity_kind": "design_entry",
+          "table_type": "limma_design_v1"
+        }
+      ],
+      "promotion_closure": {
+        "design": [
+          "design"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "limma",
+          "design matrix",
+          "sample groups",
+          "covariates"
+        ],
+        "inputs": [
+          {
+            "name": "group",
+            "label": "Sample groups",
+            "help": "Optional categorical vector of groups. Supply either groups or numeric design entries."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entries",
+            "type": "list",
+            "help": "Explicit sample, coefficient and value for every numeric design entry. Coefficient order is first occurrence. Use either entries or group. Example entry inside the outer list is list(sample_id = 's1', coefficient = 'A', value = 1)."
+          },
+          {
+            "name": "group_order",
+            "type": "string_vec",
+            "help": "Optional group levels in coefficient order. Omission sorts them by identifier. Every selected group must occur once."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "design",
+            "description": "Explicit numeric design entries in coefficient-major order.",
+            "columns": [
+              {
+                "name": "sample_id",
+                "type": "character",
+                "description": "Sample identifier on the bundle cell axis."
+              },
+              {
+                "name": "coefficient",
+                "type": "character",
+                "description": "Syntactic R design coefficient name."
+              },
+              {
+                "name": "value",
+                "type": "double",
+                "description": "Numeric matrix entry."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "voom",
+      "qualified_name": "scwblimma::voom",
+      "title": "Estimate mean–variance weights with voom",
+      "description": "Use voom to put counts on the log2 CPM scale and estimate observation-level precision weights.",
+      "runner": ".run_voom",
+      "dependencies": [
+        {
+          "disposition": "required",
+          "import_probe": "wb_prim_model_ref",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "requirement_id": "scworkbench_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.15"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "validate_library_sizes",
+          "kind": "r_package",
+          "name": "scwbBioc",
+          "requirement_id": "scwbbioc_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.2"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "voomWithQualityWeights",
+          "kind": "r_package",
+          "name": "limma",
+          "requirement_id": "limma_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=3.64.3"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "mixedModel2Fit",
+          "kind": "r_package",
+          "name": "statmod",
+          "requirement_id": "statmod_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.5.0"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "digest",
+          "kind": "r_package",
+          "name": "digest",
+          "requirement_id": "digest_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.6.0"
+          }
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "default": null
+          },
+          "chunk_size": {
+            "type": "integer",
+            "default": 256,
+            "maximum": 2000,
+            "minimum": 1.0
+          },
+          "expression_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "overwrite_expression": {
+            "type": "boolean",
+            "default": false
+          },
+          "weights_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "overwrite_weights": {
+            "type": "boolean",
+            "default": false
+          },
+          "lib_sizes": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "minItems": 1,
+            "maxItems": 100000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "sample_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "size": {
+                  "type": "number",
+                  "exclusiveMinimum": 0.0
+                }
+              },
+              "required": [
+                "sample_id",
+                "size"
+              ]
+            },
+            "default": null
+          },
+          "normalize_method": {
+            "type": "string",
+            "default": "none",
+            "enum": [
+              "none",
+              "scale",
+              "quantile",
+              "cyclicloess"
+            ]
+          },
+          "span": {
+            "type": "number",
+            "default": 0.5,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0
+          },
+          "adaptive_span": {
+            "type": "boolean",
+            "default": false
+          },
+          "correlation": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "default": null,
+            "exclusiveMinimum": -1.0,
+            "exclusiveMaximum": 1.0
+          }
+        },
+        "required": [
+          "expression_id",
+          "weights_id"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "counts",
+          "kind": "matrix",
+          "matrix_contract": {
+            "measurement": "counts",
+            "feature_types": [
+              "gene"
+            ]
+          },
+          "participation": "selected",
+          "read_mode": "ordered_cells",
+          "block_size_parameter": "chunk_size",
+          "reader_name": "counts_blocks",
+          "feature_selection_parameter": "features",
+          "required": true
+        },
+        {
+          "name": "design",
+          "kind": "obs_table",
+          "participation": "reference",
+          "table_contract": {
+            "type": "limma_design_v1",
+            "columns": {
+              "sample_id": "character",
+              "coefficient": "character",
+              "value": "double"
+            }
+          }
+        },
+        {
+          "name": "block",
+          "kind": "cell_vector",
+          "participation": "selected",
+          "required": false,
+          "vector_contract": {
+            "role": "any",
+            "value_kinds": [
+              "categorical"
+            ]
+          }
+        },
+        {
+          "name": "correlation_estimate",
+          "kind": "obs_table",
+          "participation": "reference",
+          "required": false,
+          "table_contract": {
+            "type": "limma_consensus_correlation_v1",
+            "columns": {
+              "correlation": "double",
+              "design_digest": "character",
+              "block_digest": "character"
+            }
+          }
+        },
+        {
+          "name": "library_sizes",
+          "kind": "obs_table",
+          "participation": "reference",
+          "required": false,
+          "reference_policy": "completed_producer_bound_v1",
+          "table_contract": {
+            "type": "effective_library_sizes_v1",
+            "columns": {
+              "sample_id": "character",
+              "library_size": "double",
+              "norm_factor": "double",
+              "effective_size": "double",
+              "source_digest": "character"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "expression",
+          "kind": "matrix",
+          "measurement": "limma_log2_cpm",
+          "axis_source": "counts",
+          "matrix_id_parameter": "expression_id",
+          "overwrite_parameter": "overwrite_expression",
+          "layer": "limma_log2_cpm"
+        },
+        {
+          "name": "precision",
+          "kind": "matrix",
+          "measurement": "limma_precision_weights",
+          "axis_source": "counts",
+          "matrix_id_parameter": "weights_id",
+          "overwrite_parameter": "overwrite_weights",
+          "layer": "limma_precision_weights"
+        }
+      ],
+      "promotion_closure": {
+        "expression": [
+          "expression",
+          "precision"
+        ],
+        "precision": [
+          "expression",
+          "precision"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "rna",
+          "voom",
+          "precision weights",
+          "differential expression"
+        ],
+        "inputs": [
+          {
+            "name": "counts",
+            "label": "RNA counts",
+            "help": "Nonnegative integer RNA counts per gene and sample. Samples use the bundle cell axis."
+          },
+          {
+            "name": "design",
+            "label": "Design",
+            "help": "Design from scwblimma::make_design. Must cover the selected samples exactly."
+          },
+          {
+            "name": "block",
+            "label": "Sample blocks",
+            "help": "Optional categorical vector naming the independent subject or block for each selected sample. Include at least two blocks and at least one repeated block."
+          },
+          {
+            "name": "correlation_estimate",
+            "label": "Correlation estimate",
+            "help": "Optional consensus estimate from duplicate_correlation, with matching selected design and block membership. Use either this estimate or a numerical correlation."
+          },
+          {
+            "name": "library_sizes",
+            "label": "Effective library sizes",
+            "help": "Reference the normalization table for these exact counts. Omit for raw column sums. Exclusive with external lib_sizes."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "features",
+            "type": "string_vec",
+            "help": "Optional ordered feature IDs. Omit to use all admitted features."
+          },
+          {
+            "name": "chunk_size",
+            "type": "int",
+            "help": "Maximum samples per read. The full selected assay must fit in memory."
+          },
+          {
+            "name": "expression_id",
+            "type": "string",
+            "help": "New nonempty matrix identifier. Use a distinct ID for each output."
+          },
+          {
+            "name": "overwrite_expression",
+            "type": "bool",
+            "help": "Permit replacement of an existing output with the requested identifier where supported."
+          },
+          {
+            "name": "weights_id",
+            "type": "string",
+            "help": "New nonempty matrix identifier. Use a distinct ID for each output."
+          },
+          {
+            "name": "overwrite_weights",
+            "type": "bool",
+            "help": "Permit replacement of an existing output with the requested identifier where supported."
+          },
+          {
+            "name": "lib_sizes",
+            "type": "list",
+            "help": "External numeric sizes only, e.g. list(list(sample_id = 's1', size = 12000), list(sample_id = 's2', size = 15000)). Use library_sizes for recorded normalization. Supply one per selected sample, including any external scaling factors. Omission uses selected column sums."
+          },
+          {
+            "name": "normalize_method",
+            "type": "choice",
+            "help": "Between-sample normalization applied by limma to log2 CPM."
+          },
+          {
+            "name": "span",
+            "type": "dbl",
+            "help": "LOWESS window as a fraction of genes."
+          },
+          {
+            "name": "adaptive_span",
+            "type": "bool",
+            "help": "Allow limma to choose a span based on the number of genes."
+          },
+          {
+            "name": "correlation",
+            "type": "dbl",
+            "help": "Explicit within-block correlation. It must define positive definite compound-symmetric block matrices. Omit when using correlation_estimate."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "expression",
+            "description": "Voom log2 CPM on the selected gene and sample axes."
+          },
+          {
+            "name": "precision",
+            "description": "Observation-level inverse variance weights on the same axes as the voom expression matrix."
+          }
+        ]
+      }
+    },
+    {
+      "name": "voom_quality",
+      "qualified_name": "scwblimma::voom_quality",
+      "title": "Estimate voom and sample quality weights",
+      "description": "Use voomWithQualityWeights to jointly account for abundance-dependent variance and sample quality.",
+      "runner": ".run_voom_quality",
+      "dependencies": [
+        {
+          "disposition": "required",
+          "import_probe": "wb_prim_model_ref",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "requirement_id": "scworkbench_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.15"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "validate_library_sizes",
+          "kind": "r_package",
+          "name": "scwbBioc",
+          "requirement_id": "scwbbioc_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.2"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "voomWithQualityWeights",
+          "kind": "r_package",
+          "name": "limma",
+          "requirement_id": "limma_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=3.64.3"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "mixedModel2Fit",
+          "kind": "r_package",
+          "name": "statmod",
+          "requirement_id": "statmod_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.5.0"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "digest",
+          "kind": "r_package",
+          "name": "digest",
+          "requirement_id": "digest_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.6.0"
+          }
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "default": null
+          },
+          "chunk_size": {
+            "type": "integer",
+            "default": 256,
+            "maximum": 2000,
+            "minimum": 1.0
+          },
+          "expression_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "overwrite_expression": {
+            "type": "boolean",
+            "default": false
+          },
+          "weights_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "overwrite_weights": {
+            "type": "boolean",
+            "default": false
+          },
+          "lib_sizes": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "minItems": 1,
+            "maxItems": 100000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "sample_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "size": {
+                  "type": "number",
+                  "exclusiveMinimum": 0.0
+                }
+              },
+              "required": [
+                "sample_id",
+                "size"
+              ]
+            },
+            "default": null
+          },
+          "normalize_method": {
+            "type": "string",
+            "default": "none",
+            "enum": [
+              "none",
+              "scale",
+              "quantile",
+              "cyclicloess"
+            ]
+          },
+          "span": {
+            "type": "number",
+            "default": 0.5,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0
+          },
+          "adaptive_span": {
+            "type": "boolean",
+            "default": false
+          },
+          "correlation": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "default": null,
+            "exclusiveMinimum": -1.0,
+            "exclusiveMaximum": 1.0
+          },
+          "quality_method": {
+            "type": "string",
+            "default": "genebygene",
+            "enum": [
+              "genebygene",
+              "reml"
+            ]
+          },
+          "max_iter": {
+            "type": "integer",
+            "default": 50,
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "tolerance": {
+            "type": "number",
+            "default": 1e-05,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0
+          }
+        },
+        "required": [
+          "expression_id",
+          "weights_id"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "counts",
+          "kind": "matrix",
+          "matrix_contract": {
+            "measurement": "counts",
+            "feature_types": [
+              "gene"
+            ]
+          },
+          "participation": "selected",
+          "read_mode": "ordered_cells",
+          "block_size_parameter": "chunk_size",
+          "reader_name": "counts_blocks",
+          "feature_selection_parameter": "features",
+          "required": true
+        },
+        {
+          "name": "design",
+          "kind": "obs_table",
+          "participation": "reference",
+          "table_contract": {
+            "type": "limma_design_v1",
+            "columns": {
+              "sample_id": "character",
+              "coefficient": "character",
+              "value": "double"
+            }
+          }
+        },
+        {
+          "name": "block",
+          "kind": "cell_vector",
+          "participation": "selected",
+          "required": false,
+          "vector_contract": {
+            "role": "any",
+            "value_kinds": [
+              "categorical"
+            ]
+          }
+        },
+        {
+          "name": "correlation_estimate",
+          "kind": "obs_table",
+          "participation": "reference",
+          "required": false,
+          "table_contract": {
+            "type": "limma_consensus_correlation_v1",
+            "columns": {
+              "correlation": "double",
+              "design_digest": "character",
+              "block_digest": "character"
+            }
+          }
+        },
+        {
+          "name": "library_sizes",
+          "kind": "obs_table",
+          "participation": "reference",
+          "required": false,
+          "reference_policy": "completed_producer_bound_v1",
+          "table_contract": {
+            "type": "effective_library_sizes_v1",
+            "columns": {
+              "sample_id": "character",
+              "library_size": "double",
+              "norm_factor": "double",
+              "effective_size": "double",
+              "source_digest": "character"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "expression",
+          "kind": "matrix",
+          "measurement": "limma_log2_cpm",
+          "axis_source": "counts",
+          "matrix_id_parameter": "expression_id",
+          "overwrite_parameter": "overwrite_expression",
+          "layer": "limma_log2_cpm"
+        },
+        {
+          "name": "precision",
+          "kind": "matrix",
+          "measurement": "limma_precision_weights",
+          "axis_source": "counts",
+          "matrix_id_parameter": "weights_id",
+          "overwrite_parameter": "overwrite_weights",
+          "layer": "limma_precision_weights"
+        },
+        {
+          "name": "quality",
+          "kind": "obs_table",
+          "entity_kind": "sample",
+          "table_type": "limma_quality_weights_v1"
+        }
+      ],
+      "promotion_closure": {
+        "expression": [
+          "expression",
+          "precision",
+          "quality"
+        ],
+        "precision": [
+          "expression",
+          "precision",
+          "quality"
+        ],
+        "quality": [
+          "expression",
+          "precision",
+          "quality"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "rna",
+          "voom",
+          "precision weights",
+          "differential expression"
+        ],
+        "inputs": [
+          {
+            "name": "counts",
+            "label": "RNA counts",
+            "help": "Nonnegative integer RNA counts per gene and sample. Samples use the bundle cell axis."
+          },
+          {
+            "name": "design",
+            "label": "Design",
+            "help": "Design from scwblimma::make_design. Must cover the selected samples exactly."
+          },
+          {
+            "name": "block",
+            "label": "Sample blocks",
+            "help": "Optional categorical vector naming the independent subject or block for each selected sample. Include at least two blocks and at least one repeated block."
+          },
+          {
+            "name": "correlation_estimate",
+            "label": "Correlation estimate",
+            "help": "Optional consensus estimate from duplicate_correlation, with matching selected design and block membership. Use either this estimate or a numerical correlation."
+          },
+          {
+            "name": "library_sizes",
+            "label": "Effective library sizes",
+            "help": "Reference the normalization table for these exact counts. Omit for raw column sums. Exclusive with external lib_sizes."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "features",
+            "type": "string_vec",
+            "help": "Optional ordered feature IDs. Omit to use all admitted features."
+          },
+          {
+            "name": "chunk_size",
+            "type": "int",
+            "help": "Maximum samples per read. The full selected assay must fit in memory."
+          },
+          {
+            "name": "expression_id",
+            "type": "string",
+            "help": "New nonempty matrix identifier. Use a distinct ID for each output."
+          },
+          {
+            "name": "overwrite_expression",
+            "type": "bool",
+            "help": "Permit replacement of an existing output with the requested identifier where supported."
+          },
+          {
+            "name": "weights_id",
+            "type": "string",
+            "help": "New nonempty matrix identifier. Use a distinct ID for each output."
+          },
+          {
+            "name": "overwrite_weights",
+            "type": "bool",
+            "help": "Permit replacement of an existing output with the requested identifier where supported."
+          },
+          {
+            "name": "lib_sizes",
+            "type": "list",
+            "help": "External numeric sizes only, e.g. list(list(sample_id = 's1', size = 12000), list(sample_id = 's2', size = 15000)). Use library_sizes for recorded normalization. Supply one per selected sample, including any external scaling factors. Omission uses selected column sums."
+          },
+          {
+            "name": "normalize_method",
+            "type": "choice",
+            "help": "Between-sample normalization applied by limma to log2 CPM."
+          },
+          {
+            "name": "span",
+            "type": "dbl",
+            "help": "LOWESS window as a fraction of genes."
+          },
+          {
+            "name": "adaptive_span",
+            "type": "bool",
+            "help": "Allow limma to choose a span based on the number of genes."
+          },
+          {
+            "name": "correlation",
+            "type": "dbl",
+            "help": "Explicit within-block correlation. It must define positive definite compound-symmetric block matrices. Omit when using correlation_estimate."
+          },
+          {
+            "name": "quality_method",
+            "type": "choice",
+            "help": "Method for estimating sample quality weights."
+          },
+          {
+            "name": "max_iter",
+            "type": "int",
+            "help": "Maximum quality-weight iterations for the REML algorithm."
+          },
+          {
+            "name": "tolerance",
+            "type": "dbl",
+            "help": "Convergence tolerance for REML quality weights."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "expression",
+            "description": "Voom log2 CPM on the selected gene and sample axes."
+          },
+          {
+            "name": "precision",
+            "description": "Observation-level inverse variance weights on the same axes as the voom expression matrix."
+          },
+          {
+            "name": "quality",
+            "description": "Estimated relative sample quality weights. The weights matrix already incorporates them.",
+            "columns": [
+              {
+                "name": "sample_id",
+                "type": "character",
+                "description": "Sample identifier on the bundle cell axis."
+              },
+              {
+                "name": "quality_weight",
+                "type": "double",
+                "description": "Relative per-sample quality weight."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "duplicate_correlation",
+      "qualified_name": "scwblimma::duplicate_correlation",
+      "title": "Estimate consensus within-block correlation",
+      "description": "Use duplicateCorrelation on log-scale expression and optional precision weights to estimate a common within-block correlation across fitted features.",
+      "runner": ".run_duplicate_correlation",
+      "dependencies": [
+        {
+          "disposition": "required",
+          "import_probe": "wb_prim_model_ref",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "requirement_id": "scworkbench_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.15"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "validate_library_sizes",
+          "kind": "r_package",
+          "name": "scwbBioc",
+          "requirement_id": "scwbbioc_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.2"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "voomWithQualityWeights",
+          "kind": "r_package",
+          "name": "limma",
+          "requirement_id": "limma_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=3.64.3"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "mixedModel2Fit",
+          "kind": "r_package",
+          "name": "statmod",
+          "requirement_id": "statmod_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.5.0"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "digest",
+          "kind": "r_package",
+          "name": "digest",
+          "requirement_id": "digest_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.6.0"
+          }
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "default": null
+          },
+          "chunk_size": {
+            "type": "integer",
+            "default": 256,
+            "maximum": 2000,
+            "minimum": 1.0
+          },
+          "trim": {
+            "type": "number",
+            "default": 0.15,
+            "minimum": 0.0,
+            "maximum": 0.499999
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "expression",
+          "kind": "matrix",
+          "matrix_contract": {
+            "layers": "any"
+          },
+          "participation": "selected",
+          "read_mode": "ordered_cells",
+          "block_size_parameter": "chunk_size",
+          "reader_name": "expression_blocks",
+          "feature_selection_parameter": "features",
+          "required": true
+        },
+        {
+          "name": "weights",
+          "kind": "matrix",
+          "matrix_contract": {
+            "measurement": "limma_precision_weights",
+            "feature_types": [
+              "gene"
+            ]
+          },
+          "participation": "selected",
+          "read_mode": "ordered_cells",
+          "block_size_parameter": "chunk_size",
+          "reader_name": "weight_blocks",
+          "feature_selection_parameter": "features",
+          "required": false,
+          "paired_matrix": {
+            "input": "expression",
+            "output": "precision",
+            "peer_output": "expression"
+          }
+        },
+        {
+          "name": "design",
+          "kind": "obs_table",
+          "participation": "reference",
+          "table_contract": {
+            "type": "limma_design_v1",
+            "columns": {
+              "sample_id": "character",
+              "coefficient": "character",
+              "value": "double"
+            }
+          }
+        },
+        {
+          "name": "block",
+          "kind": "cell_vector",
+          "participation": "selected",
+          "vector_contract": {
+            "role": "any",
+            "value_kinds": [
+              "categorical"
+            ]
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "estimate",
+          "kind": "obs_table",
+          "entity_kind": "fit",
+          "table_type": "limma_consensus_correlation_v1"
+        }
+      ],
+      "promotion_closure": {
+        "estimate": [
+          "estimate"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "limma",
+          "duplicate correlation",
+          "paired",
+          "repeated measures"
+        ],
+        "inputs": [
+          {
+            "name": "expression",
+            "label": "Log-scale expression",
+            "help": "Finite log-scale gene expression with samples in columns. Use voom log2 CPM or a suitable explicitly selected numeric log-scale matrix."
+          },
+          {
+            "name": "weights",
+            "label": "Precision weights",
+            "help": "Optional positive observation-level precision weights with exactly the expression gene and sample IDs. Supply precision from the same run as expression (expression)."
+          },
+          {
+            "name": "design",
+            "label": "Design",
+            "help": "Design from scwblimma::make_design. Must cover the selected samples exactly."
+          },
+          {
+            "name": "block",
+            "label": "Sample blocks",
+            "help": "Subject or block for each selected sample."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "features",
+            "type": "string_vec",
+            "help": "Optional ordered feature IDs. Omit to use all admitted features."
+          },
+          {
+            "name": "chunk_size",
+            "type": "int",
+            "help": "Maximum samples per read. The full selected assay must fit in memory."
+          },
+          {
+            "name": "trim",
+            "type": "dbl",
+            "help": "Proportion trimmed from each tail of Fisher-transformed correlations."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "estimate",
+            "description": "Single consensus correlation using the trimmed mean of gene-wise Fisher-transformed estimates.",
+            "columns": [
+              {
+                "name": "correlation",
+                "type": "double",
+                "description": "Consensus within-block correlation on the correlation scale."
+              },
+              {
+                "name": "design_digest",
+                "type": "character",
+                "description": "SHA-256 of the canonically ordered sample-by-coefficient design using R serialization version 2."
+              },
+              {
+                "name": "block_digest",
+                "type": "character",
+                "description": "SHA-256 of the sample-keyed block vector using R serialization version 2."
+              },
+              {
+                "name": "sample_count",
+                "type": "integer",
+                "description": "Number of fitted samples."
+              },
+              {
+                "name": "valid_features",
+                "type": "integer",
+                "description": "Number of features with finite Fisher-transformed correlation estimates."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "lm_fit",
+      "qualified_name": "scwblimma::lm_fit",
+      "title": "Fit gene-wise linear models",
+      "description": "Use limma lmFit with a full-rank design, optional precision weights and optional compound-symmetric within-block correlation. Retain the native unmoderated fit for later contrasts.",
+      "runner": ".run_lm_fit",
+      "dependencies": [
+        {
+          "disposition": "required",
+          "import_probe": "wb_prim_model_ref",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "requirement_id": "scworkbench_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.15"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "validate_library_sizes",
+          "kind": "r_package",
+          "name": "scwbBioc",
+          "requirement_id": "scwbbioc_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.2"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "voomWithQualityWeights",
+          "kind": "r_package",
+          "name": "limma",
+          "requirement_id": "limma_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=3.64.3"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "mixedModel2Fit",
+          "kind": "r_package",
+          "name": "statmod",
+          "requirement_id": "statmod_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.5.0"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "digest",
+          "kind": "r_package",
+          "name": "digest",
+          "requirement_id": "digest_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.6.0"
+          }
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "default": null
+          },
+          "chunk_size": {
+            "type": "integer",
+            "default": 256,
+            "maximum": 2000,
+            "minimum": 1.0
+          },
+          "correlation": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "default": null,
+            "exclusiveMinimum": -1.0,
+            "exclusiveMaximum": 1.0
+          },
+          "model_id": {
+            "type": "string",
+            "default": "limma_fit",
+            "minLength": 1
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "expression",
+          "kind": "matrix",
+          "matrix_contract": {
+            "layers": "any"
+          },
+          "participation": "selected",
+          "read_mode": "ordered_cells",
+          "block_size_parameter": "chunk_size",
+          "reader_name": "expression_blocks",
+          "feature_selection_parameter": "features",
+          "required": true
+        },
+        {
+          "name": "weights",
+          "kind": "matrix",
+          "matrix_contract": {
+            "measurement": "limma_precision_weights",
+            "feature_types": [
+              "gene"
+            ]
+          },
+          "participation": "selected",
+          "read_mode": "ordered_cells",
+          "block_size_parameter": "chunk_size",
+          "reader_name": "weight_blocks",
+          "feature_selection_parameter": "features",
+          "required": false,
+          "paired_matrix": {
+            "input": "expression",
+            "output": "precision",
+            "peer_output": "expression"
+          }
+        },
+        {
+          "name": "design",
+          "kind": "obs_table",
+          "participation": "reference",
+          "table_contract": {
+            "type": "limma_design_v1",
+            "columns": {
+              "sample_id": "character",
+              "coefficient": "character",
+              "value": "double"
+            }
+          }
+        },
+        {
+          "name": "block",
+          "kind": "cell_vector",
+          "participation": "selected",
+          "required": false,
+          "vector_contract": {
+            "role": "any",
+            "value_kinds": [
+              "categorical"
+            ]
+          }
+        },
+        {
+          "name": "correlation_estimate",
+          "kind": "obs_table",
+          "participation": "reference",
+          "required": false,
+          "table_contract": {
+            "type": "limma_consensus_correlation_v1",
+            "columns": {
+              "correlation": "double",
+              "design_digest": "character",
+              "block_digest": "character"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model",
+          "kind": "model_ref",
+          "matrix_trained_contained_model_closure_policy": {
+            "policy": "matrix_trained_contained_model_closure.v1",
+            "engine": "limma",
+            "model_type": "limma_marraylm_v1",
+            "primary_path": "fit.rds",
+            "source_matrix_input": "expression",
+            "paired_space_output": null,
+            "latent_dimensions_parameter": null,
+            "model_id_parameter": "model_id",
+            "required_sibling_terminals": [
+              "summary"
+            ],
+            "file_order": "utf8_path_lexicographic_v1",
+            "maximum_file_count": 8,
+            "maximum_total_bytes": 268435456
+          }
+        },
+        {
+          "name": "summary",
+          "kind": "obs_table",
+          "entity_kind": "fit",
+          "table_type": "limma_fit_summary_v1"
+        }
+      ],
+      "promotion_closure": {
+        "model": [
+          "model",
+          "summary"
+        ],
+        "summary": [
+          "model",
+          "summary"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "limma",
+          "linear models",
+          "weighted least squares",
+          "differential expression"
+        ],
+        "inputs": [
+          {
+            "name": "expression",
+            "label": "Log-scale expression",
+            "help": "Finite log-scale gene expression with samples in columns. Use voom log2 CPM or a suitable explicitly selected numeric log-scale matrix."
+          },
+          {
+            "name": "weights",
+            "label": "Precision weights",
+            "help": "Optional positive observation-level precision weights with exactly the expression gene and sample IDs. Supply precision from the same run as expression (expression)."
+          },
+          {
+            "name": "design",
+            "label": "Design",
+            "help": "Design from scwblimma::make_design. Must cover the selected samples exactly."
+          },
+          {
+            "name": "block",
+            "label": "Sample blocks",
+            "help": "Optional categorical vector naming the independent subject or block for each selected sample. Include at least two blocks and at least one repeated block."
+          },
+          {
+            "name": "correlation_estimate",
+            "label": "Correlation estimate",
+            "help": "Optional consensus estimate from duplicate_correlation, with matching selected design and block membership. Use either this estimate or a numerical correlation."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "features",
+            "type": "string_vec",
+            "help": "Optional ordered feature IDs. Omit to use all admitted features."
+          },
+          {
+            "name": "chunk_size",
+            "type": "int",
+            "help": "Maximum samples per read. The full selected assay must fit in memory."
+          },
+          {
+            "name": "correlation",
+            "type": "dbl",
+            "help": "Explicit within-block correlation. It must define positive definite compound-symmetric block matrices. Omit when using correlation_estimate."
+          },
+          {
+            "name": "model_id",
+            "type": "string",
+            "help": "Operational identifier of the retained native fitted model."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "model",
+            "description": "Native unmoderated MArrayLM with authenticated expression axes and fitted design."
+          },
+          {
+            "name": "summary",
+            "description": "Fit dimensions and blocking details. Retained together with the model.",
+            "columns": [
+              {
+                "name": "sample_count",
+                "type": "integer",
+                "description": "Number of fitted samples."
+              },
+              {
+                "name": "feature_count",
+                "type": "integer",
+                "description": "Number of fitted features."
+              },
+              {
+                "name": "design_digest",
+                "type": "character",
+                "description": "SHA-256 of the canonically ordered sample-by-coefficient design using R serialization version 2."
+              },
+              {
+                "name": "coefficient_count",
+                "type": "integer",
+                "description": "Number of design columns."
+              },
+              {
+                "name": "weighted",
+                "type": "logical",
+                "description": "Whether observation precision weights were used."
+              },
+              {
+                "name": "blocked",
+                "type": "logical",
+                "description": "Whether compound-symmetric within-block correlation was used."
+              },
+              {
+                "name": "correlation",
+                "type": "double",
+                "description": "Within-block correlation. Missing for independent samples."
+              },
+              {
+                "name": "limma_version",
+                "type": "character",
+                "description": "Version of limma that produced the model."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "make_contrasts",
+      "qualified_name": "scwblimma::make_contrasts",
+      "title": "Construct named linear contrasts",
+      "description": "Use limma makeContrasts to express one or more named linear combinations of design coefficients.",
+      "runner": ".run_make_contrasts",
+      "dependencies": [
+        {
+          "disposition": "required",
+          "import_probe": "wb_prim_model_ref",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "requirement_id": "scworkbench_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.15"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "validate_library_sizes",
+          "kind": "r_package",
+          "name": "scwbBioc",
+          "requirement_id": "scwbbioc_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.2"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "voomWithQualityWeights",
+          "kind": "r_package",
+          "name": "limma",
+          "requirement_id": "limma_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=3.64.3"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "mixedModel2Fit",
+          "kind": "r_package",
+          "name": "statmod",
+          "requirement_id": "statmod_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.5.0"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "digest",
+          "kind": "r_package",
+          "name": "digest",
+          "requirement_id": "digest_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.6.0"
+          }
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expressions": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 64,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "contrast": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "expression": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "contrast",
+                "expression"
+              ]
+            }
+          }
+        },
+        "required": [
+          "expressions"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "design",
+          "kind": "obs_table",
+          "participation": "reference",
+          "table_contract": {
+            "type": "limma_design_v1",
+            "columns": {
+              "sample_id": "character",
+              "coefficient": "character",
+              "value": "double"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "contrast_matrix",
+          "kind": "obs_table",
+          "entity_kind": "contrast_entry",
+          "table_type": "limma_contrasts_v1"
+        }
+      ],
+      "promotion_closure": {
+        "contrast_matrix": [
+          "contrast_matrix"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "limma",
+          "make contrasts",
+          "linear hypotheses"
+        ],
+        "inputs": [
+          {
+            "name": "design",
+            "label": "Design",
+            "help": "Design from scwblimma::make_design. Must cover the selected samples exactly."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "expressions",
+            "type": "list",
+            "help": "Supply expressions = list(list(contrast = 'B_vs_A', expression = 'B-A'), list(contrast = 'C_vs_A', expression = 'C-A')). Each record requires contrast and expression. Use design coefficient identifiers, +, -, parentheses and multiplication or division by finite constants."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "contrast_matrix",
+            "description": "Numeric contrast weights in contrast-major order with the originating design digest.",
+            "columns": [
+              {
+                "name": "contrast",
+                "type": "character",
+                "description": "Contrast identifier, or original coefficient name without a contrast table."
+              },
+              {
+                "name": "coefficient",
+                "type": "character",
+                "description": "Syntactic R design coefficient name."
+              },
+              {
+                "name": "value",
+                "type": "double",
+                "description": "Numeric matrix entry."
+              },
+              {
+                "name": "design_digest",
+                "type": "character",
+                "description": "SHA-256 of the canonically ordered sample-by-coefficient design using R serialization version 2."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "contrast_fit",
+      "qualified_name": "scwblimma::contrast_fit",
+      "title": "Apply a contrast matrix to a linear fit",
+      "description": "Retain the unmoderated contrasted MArrayLM for alternative moderation methods.",
+      "runner": ".run_contrast_fit",
+      "dependencies": [
+        {
+          "disposition": "required",
+          "import_probe": "wb_prim_model_ref",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "requirement_id": "scworkbench_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.15"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "validate_library_sizes",
+          "kind": "r_package",
+          "name": "scwbBioc",
+          "requirement_id": "scwbbioc_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.2"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "voomWithQualityWeights",
+          "kind": "r_package",
+          "name": "limma",
+          "requirement_id": "limma_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=3.64.3"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "mixedModel2Fit",
+          "kind": "r_package",
+          "name": "statmod",
+          "requirement_id": "statmod_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.5.0"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "digest",
+          "kind": "r_package",
+          "name": "digest",
+          "requirement_id": "digest_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.6.0"
+          }
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "default": "contrast_fit",
+            "minLength": 1
+          }
+        },
+        "required": []
+      },
+      "inputs": [
+        {
+          "name": "fit",
+          "kind": "model_ref",
+          "participation": "reference",
+          "required": true
+        },
+        {
+          "name": "contrasts",
+          "kind": "obs_table",
+          "participation": "reference",
+          "required": true,
+          "table_contract": {
+            "type": "limma_contrasts_v1",
+            "columns": {
+              "contrast": "character",
+              "coefficient": "character",
+              "value": "double",
+              "design_digest": "character"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model",
+          "kind": "model_ref",
+          "matrix_trained_contained_model_closure_policy": {
+            "policy": "matrix_trained_contained_model_closure.v1",
+            "engine": "limma",
+            "model_type": "limma_marraylm_v1",
+            "primary_path": "fit.rds",
+            "source_model_input": "fit",
+            "paired_space_output": null,
+            "latent_dimensions_parameter": null,
+            "model_id_parameter": "model_id",
+            "required_sibling_terminals": [
+              "summary"
+            ],
+            "file_order": "utf8_path_lexicographic_v1",
+            "maximum_file_count": 8,
+            "maximum_total_bytes": 268435456
+          }
+        },
+        {
+          "name": "summary",
+          "kind": "obs_table",
+          "entity_kind": "fit",
+          "table_type": "limma_transform_v1"
+        }
+      ],
+      "promotion_closure": {
+        "model": [
+          "model",
+          "summary"
+        ],
+        "summary": [
+          "model",
+          "summary"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "limma",
+          "model",
+          "contrast_fit"
+        ],
+        "inputs": [
+          {
+            "name": "fit",
+            "label": "Linear fit",
+            "help": "Original unmoderated lm_fit result, staged or retained."
+          },
+          {
+            "name": "contrasts",
+            "label": "Contrasts",
+            "help": "Required contrast_matrix from make_contrasts using the original fit design."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "model_id",
+            "type": "string",
+            "help": "New identifier for this transformed model."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "model",
+            "description": "Retain the unmoderated contrasted MArrayLM for alternative moderation methods."
+          },
+          {
+            "name": "summary",
+            "description": "Number of genes and coefficients in this transformed fit.",
+            "columns": [
+              {
+                "name": "genes",
+                "type": "integer",
+                "description": "Fitted genes."
+              },
+              {
+                "name": "coefficients",
+                "type": "integer",
+                "description": "Output coefficients."
+              }
+            ]
+          }
+        ]
+      },
+      "self_linked_contained_model_reads": [
+        {
+          "name": "fitted_model",
+          "reader": "read_self_linked_contained_model_payload",
+          "allowed_models": [
+            {
+              "engine": "limma",
+              "model_type": "limma_marraylm_v1"
+            }
+          ],
+          "linkage_policy": "authenticated_existing_source_and_cell_linkage_v1",
+          "call_discipline": "exactly_once",
+          "maximum_file_count": 8,
+          "maximum_total_bytes": 268435456,
+          "input": "fit"
+        }
+      ]
+    },
+    {
+      "name": "moderate_ebayes",
+      "qualified_name": "scwblimma::moderate_ebayes",
+      "title": "Moderate a linear fit with ebayes",
+      "description": "Save the ebayes model for repeated ranking and decision thresholds without repeating moderation.",
+      "runner": ".run_moderate_ebayes",
+      "dependencies": [
+        {
+          "disposition": "required",
+          "import_probe": "wb_prim_model_ref",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "requirement_id": "scworkbench_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.15"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "validate_library_sizes",
+          "kind": "r_package",
+          "name": "scwbBioc",
+          "requirement_id": "scwbbioc_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.2"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "voomWithQualityWeights",
+          "kind": "r_package",
+          "name": "limma",
+          "requirement_id": "limma_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=3.64.3"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "mixedModel2Fit",
+          "kind": "r_package",
+          "name": "statmod",
+          "requirement_id": "statmod_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.5.0"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "digest",
+          "kind": "r_package",
+          "name": "digest",
+          "requirement_id": "digest_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.6.0"
+          }
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "trend": {
+            "type": "boolean",
+            "default": false
+          },
+          "robust": {
+            "type": "boolean",
+            "default": false
+          },
+          "proportion": {
+            "type": "number",
+            "default": 0.01,
+            "exclusiveMinimum": 0.0,
+            "maximum": 0.999999
+          },
+          "model_id": {
+            "type": "string",
+            "default": "moderate_ebayes",
+            "minLength": 1
+          }
+        },
+        "required": []
+      },
+      "inputs": [
+        {
+          "name": "fit",
+          "kind": "model_ref",
+          "participation": "reference",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model",
+          "kind": "model_ref",
+          "matrix_trained_contained_model_closure_policy": {
+            "policy": "matrix_trained_contained_model_closure.v1",
+            "engine": "limma",
+            "model_type": "limma_ebayes_v1",
+            "primary_path": "fit.rds",
+            "source_model_input": "fit",
+            "paired_space_output": null,
+            "latent_dimensions_parameter": null,
+            "model_id_parameter": "model_id",
+            "required_sibling_terminals": [
+              "summary"
+            ],
+            "file_order": "utf8_path_lexicographic_v1",
+            "maximum_file_count": 8,
+            "maximum_total_bytes": 268435456
+          }
+        },
+        {
+          "name": "summary",
+          "kind": "obs_table",
+          "entity_kind": "fit",
+          "table_type": "limma_transform_v1"
+        }
+      ],
+      "promotion_closure": {
+        "model": [
+          "model",
+          "summary"
+        ],
+        "summary": [
+          "model",
+          "summary"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "limma",
+          "model",
+          "moderate_ebayes"
+        ],
+        "inputs": [
+          {
+            "name": "fit",
+            "label": "Linear fit",
+            "help": "Unmoderated fit from lm_fit or contrast_fit, staged or retained. Apply new contrasts to the original lm_fit. The model carries the original fitted sample and feature axes."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trend",
+            "type": "bool",
+            "help": "Model the empirical Bayes prior variance as a function of mean log expression."
+          },
+          {
+            "name": "robust",
+            "type": "bool",
+            "help": "Use limma's robust prior variance estimation."
+          },
+          {
+            "name": "proportion",
+            "type": "dbl",
+            "help": "Prior proportion of differentially expressed features for estimation of log odds."
+          },
+          {
+            "name": "model_id",
+            "type": "string",
+            "help": "New identifier for this transformed model."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "model",
+            "description": "Save the ebayes model for repeated ranking and decision thresholds without repeating moderation."
+          },
+          {
+            "name": "summary",
+            "description": "Number of genes and coefficients in this transformed fit.",
+            "columns": [
+              {
+                "name": "genes",
+                "type": "integer",
+                "description": "Fitted genes."
+              },
+              {
+                "name": "coefficients",
+                "type": "integer",
+                "description": "Output coefficients."
+              }
+            ]
+          }
+        ]
+      },
+      "self_linked_contained_model_reads": [
+        {
+          "name": "fitted_model",
+          "reader": "read_self_linked_contained_model_payload",
+          "allowed_models": [
+            {
+              "engine": "limma",
+              "model_type": "limma_marraylm_v1"
+            }
+          ],
+          "linkage_policy": "authenticated_existing_source_and_cell_linkage_v1",
+          "call_discipline": "exactly_once",
+          "maximum_file_count": 8,
+          "maximum_total_bytes": 268435456,
+          "input": "fit"
+        }
+      ]
+    },
+    {
+      "name": "moderate_treat",
+      "qualified_name": "scwblimma::moderate_treat",
+      "title": "Moderate a linear fit with treat",
+      "description": "Save the treat model for repeated ranking and decision thresholds without repeating moderation.",
+      "runner": ".run_moderate_treat",
+      "dependencies": [
+        {
+          "disposition": "required",
+          "import_probe": "wb_prim_model_ref",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "requirement_id": "scworkbench_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.15"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "validate_library_sizes",
+          "kind": "r_package",
+          "name": "scwbBioc",
+          "requirement_id": "scwbbioc_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.2"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "voomWithQualityWeights",
+          "kind": "r_package",
+          "name": "limma",
+          "requirement_id": "limma_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=3.64.3"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "mixedModel2Fit",
+          "kind": "r_package",
+          "name": "statmod",
+          "requirement_id": "statmod_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.5.0"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "digest",
+          "kind": "r_package",
+          "name": "digest",
+          "requirement_id": "digest_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.6.0"
+          }
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "trend": {
+            "type": "boolean",
+            "default": false
+          },
+          "robust": {
+            "type": "boolean",
+            "default": false
+          },
+          "lfc": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1000.0
+          },
+          "model_id": {
+            "type": "string",
+            "default": "moderate_treat",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "lfc"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "fit",
+          "kind": "model_ref",
+          "participation": "reference",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model",
+          "kind": "model_ref",
+          "matrix_trained_contained_model_closure_policy": {
+            "policy": "matrix_trained_contained_model_closure.v1",
+            "engine": "limma",
+            "model_type": "limma_treat_v1",
+            "primary_path": "fit.rds",
+            "source_model_input": "fit",
+            "paired_space_output": null,
+            "latent_dimensions_parameter": null,
+            "model_id_parameter": "model_id",
+            "required_sibling_terminals": [
+              "summary"
+            ],
+            "file_order": "utf8_path_lexicographic_v1",
+            "maximum_file_count": 8,
+            "maximum_total_bytes": 268435456
+          }
+        },
+        {
+          "name": "summary",
+          "kind": "obs_table",
+          "entity_kind": "fit",
+          "table_type": "limma_transform_v1"
+        }
+      ],
+      "promotion_closure": {
+        "model": [
+          "model",
+          "summary"
+        ],
+        "summary": [
+          "model",
+          "summary"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "limma",
+          "model",
+          "moderate_treat"
+        ],
+        "inputs": [
+          {
+            "name": "fit",
+            "label": "Linear fit",
+            "help": "Unmoderated fit from lm_fit or contrast_fit, staged or retained. Apply new contrasts to the original lm_fit. The model carries the original fitted sample and feature axes."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trend",
+            "type": "bool",
+            "help": "Model the empirical Bayes prior variance as a function of mean log expression."
+          },
+          {
+            "name": "robust",
+            "type": "bool",
+            "help": "Use limma's robust prior variance estimation."
+          },
+          {
+            "name": "lfc",
+            "type": "dbl",
+            "help": "Minimum absolute true log2 fold change tested by treat."
+          },
+          {
+            "name": "model_id",
+            "type": "string",
+            "help": "New identifier for this transformed model."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "model",
+            "description": "Save the treat model for repeated ranking and decision thresholds without repeating moderation."
+          },
+          {
+            "name": "summary",
+            "description": "Number of genes and coefficients in this transformed fit.",
+            "columns": [
+              {
+                "name": "genes",
+                "type": "integer",
+                "description": "Fitted genes."
+              },
+              {
+                "name": "coefficients",
+                "type": "integer",
+                "description": "Output coefficients."
+              }
+            ]
+          }
+        ]
+      },
+      "self_linked_contained_model_reads": [
+        {
+          "name": "fitted_model",
+          "reader": "read_self_linked_contained_model_payload",
+          "allowed_models": [
+            {
+              "engine": "limma",
+              "model_type": "limma_marraylm_v1"
+            }
+          ],
+          "linkage_policy": "authenticated_existing_source_and_cell_linkage_v1",
+          "call_discipline": "exactly_once",
+          "maximum_file_count": 8,
+          "maximum_total_bytes": 268435456,
+          "input": "fit"
+        }
+      ]
+    },
+    {
+      "name": "report_ebayes",
+      "qualified_name": "scwblimma::report_ebayes",
+      "title": "Rank a saved ebayes model",
+      "description": "Compute ranked results and directional calls directly from a saved ebayes fit.",
+      "runner": ".run_report_ebayes",
+      "dependencies": [
+        {
+          "disposition": "required",
+          "import_probe": "wb_prim_model_ref",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "requirement_id": "scworkbench_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.15"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "validate_library_sizes",
+          "kind": "r_package",
+          "name": "scwbBioc",
+          "requirement_id": "scwbbioc_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.2"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "voomWithQualityWeights",
+          "kind": "r_package",
+          "name": "limma",
+          "requirement_id": "limma_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=3.64.3"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "mixedModel2Fit",
+          "kind": "r_package",
+          "name": "statmod",
+          "requirement_id": "statmod_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.5.0"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "digest",
+          "kind": "r_package",
+          "name": "digest",
+          "requirement_id": "digest_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.6.0"
+          }
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "top_n": {
+            "type": "integer",
+            "default": 10,
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "adjust_method": {
+            "type": "string",
+            "default": "BH",
+            "enum": [
+              "BH",
+              "BY",
+              "holm",
+              "bonferroni",
+              "none"
+            ]
+          },
+          "top_p": {
+            "type": "number",
+            "default": 1.0,
+            "minimum": 0.0,
+            "maximum": 1.0
+          },
+          "top_lfc": {
+            "type": "number",
+            "default": 0.0,
+            "minimum": 0.0,
+            "maximum": 1000.0
+          },
+          "call_p": {
+            "type": "number",
+            "default": 0.05,
+            "minimum": 0.0,
+            "maximum": 1.0
+          },
+          "sort_by": {
+            "type": "string",
+            "default": "B",
+            "enum": [
+              "P",
+              "logFC",
+              "AveExpr",
+              "t",
+              "none",
+              "B"
+            ]
+          },
+          "decision_method": {
+            "type": "string",
+            "default": "separate",
+            "enum": [
+              "separate",
+              "global",
+              "hierarchical",
+              "nestedF"
+            ]
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "model",
+          "kind": "model_ref",
+          "participation": "reference",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "ranked",
+          "kind": "obs_table",
+          "entity_kind": "feature_contrast",
+          "table_type": "limma_ebayes_rank_v1"
+        },
+        {
+          "name": "decisions",
+          "kind": "obs_table",
+          "entity_kind": "feature_contrast",
+          "table_type": "limma_decisions_v1"
+        }
+      ],
+      "promotion_closure": {
+        "ranked": [
+          "ranked"
+        ],
+        "decisions": [
+          "decisions"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "limma",
+          "rank",
+          "decisions",
+          "ebayes"
+        ],
+        "inputs": [
+          {
+            "name": "model",
+            "label": "Moderated fit",
+            "help": "Use the model output of moderate_ebayes"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "top_n",
+            "type": "int",
+            "help": "Maximum rows per contrast in the ranked table. Zero returns every row passing the table filters."
+          },
+          {
+            "name": "adjust_method",
+            "type": "choice",
+            "help": "Multiple-testing adjustment. Rankings adjust across all fitted features within a contrast. Calls use the chosen decision scope."
+          },
+          {
+            "name": "top_p",
+            "type": "dbl",
+            "help": "Maximum adjusted P value for inclusion in the ranked table."
+          },
+          {
+            "name": "top_lfc",
+            "type": "dbl",
+            "help": "Minimum absolute estimated log2 fold change for inclusion in the ranked table."
+          },
+          {
+            "name": "call_p",
+            "type": "dbl",
+            "help": "Maximum adjusted P value for directional decisions."
+          },
+          {
+            "name": "sort_by",
+            "type": "choice",
+            "help": "limma ranked table ordering within each contrast."
+          },
+          {
+            "name": "decision_method",
+            "type": "choice",
+            "help": "Multiple-testing scope for decideTests. Separate adjusts each contrast and global adjusts across all contrast-feature tests."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "ranked",
+            "description": "One ranked record per reported feature and contrast. Each contrast has its own rank and adjusted P values.",
+            "columns": [
+              {
+                "name": "contrast",
+                "type": "character",
+                "description": "Contrast identifier, or original coefficient name without a contrast table."
+              },
+              {
+                "name": "feature_id",
+                "type": "character",
+                "description": "Original fitted gene or feature identifier."
+              },
+              {
+                "name": "rank",
+                "type": "integer",
+                "description": "One-based position in this contrast's filtered ranked table."
+              },
+              {
+                "name": "log_fc",
+                "type": "double",
+                "description": "Estimated log2 fold change when using log2 expression and a fold-change contrast."
+              },
+              {
+                "name": "average_expression",
+                "type": "double",
+                "description": "Average expression on the input scale."
+              },
+              {
+                "name": "statistic",
+                "type": "double",
+                "description": "limma moderated test statistic."
+              },
+              {
+                "name": "p_value",
+                "type": "double",
+                "description": "Unadjusted test P value."
+              },
+              {
+                "name": "adjusted_p",
+                "type": "double",
+                "description": "P value adjusted within this contrast over all fitted features."
+              },
+              {
+                "name": "log_odds",
+                "type": "double",
+                "description": "Empirical Bayes log odds of differential expression."
+              }
+            ]
+          },
+          {
+            "name": "decisions",
+            "description": "Directional calls for every fitted feature in every evaluated contrast, before ranked-table filtering.",
+            "columns": [
+              {
+                "name": "contrast",
+                "type": "character",
+                "description": "Contrast identifier, or original coefficient name without a contrast table."
+              },
+              {
+                "name": "feature_id",
+                "type": "character",
+                "description": "Original fitted gene or feature identifier."
+              },
+              {
+                "name": "decision",
+                "type": "integer",
+                "description": "Down (-1), no directional call (0) or up (+1) by limma's directional test."
+              }
+            ]
+          }
+        ]
+      },
+      "self_linked_contained_model_reads": [
+        {
+          "name": "fitted_model",
+          "reader": "read_self_linked_contained_model_payload",
+          "allowed_models": [
+            {
+              "engine": "limma",
+              "model_type": "limma_ebayes_v1"
+            }
+          ],
+          "linkage_policy": "authenticated_existing_source_and_cell_linkage_v1",
+          "call_discipline": "exactly_once",
+          "maximum_file_count": 8,
+          "maximum_total_bytes": 268435456,
+          "input": "model"
+        }
+      ]
+    },
+    {
+      "name": "report_treat",
+      "qualified_name": "scwblimma::report_treat",
+      "title": "Rank a saved treat model",
+      "description": "Compute ranked results and directional calls directly from a saved treat fit.",
+      "runner": ".run_report_treat",
+      "dependencies": [
+        {
+          "disposition": "required",
+          "import_probe": "wb_prim_model_ref",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "requirement_id": "scworkbench_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.15"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "validate_library_sizes",
+          "kind": "r_package",
+          "name": "scwbBioc",
+          "requirement_id": "scwbbioc_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.2"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "voomWithQualityWeights",
+          "kind": "r_package",
+          "name": "limma",
+          "requirement_id": "limma_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=3.64.3"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "mixedModel2Fit",
+          "kind": "r_package",
+          "name": "statmod",
+          "requirement_id": "statmod_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.5.0"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "digest",
+          "kind": "r_package",
+          "name": "digest",
+          "requirement_id": "digest_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.6.0"
+          }
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "top_n": {
+            "type": "integer",
+            "default": 10,
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "adjust_method": {
+            "type": "string",
+            "default": "BH",
+            "enum": [
+              "BH",
+              "BY",
+              "holm",
+              "bonferroni",
+              "none"
+            ]
+          },
+          "top_p": {
+            "type": "number",
+            "default": 1.0,
+            "minimum": 0.0,
+            "maximum": 1.0
+          },
+          "top_lfc": {
+            "type": "number",
+            "default": 0.0,
+            "minimum": 0.0,
+            "maximum": 1000.0
+          },
+          "call_p": {
+            "type": "number",
+            "default": 0.05,
+            "minimum": 0.0,
+            "maximum": 1.0
+          },
+          "sort_by": {
+            "type": "string",
+            "default": "P",
+            "enum": [
+              "P",
+              "logFC",
+              "AveExpr",
+              "t",
+              "none"
+            ]
+          },
+          "decision_method": {
+            "type": "string",
+            "default": "separate",
+            "enum": [
+              "separate",
+              "global"
+            ]
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "model",
+          "kind": "model_ref",
+          "participation": "reference",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "ranked",
+          "kind": "obs_table",
+          "entity_kind": "feature_contrast",
+          "table_type": "limma_treat_rank_v1"
+        },
+        {
+          "name": "decisions",
+          "kind": "obs_table",
+          "entity_kind": "feature_contrast",
+          "table_type": "limma_decisions_v1"
+        }
+      ],
+      "promotion_closure": {
+        "ranked": [
+          "ranked"
+        ],
+        "decisions": [
+          "decisions"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "limma",
+          "rank",
+          "decisions",
+          "treat"
+        ],
+        "inputs": [
+          {
+            "name": "model",
+            "label": "Moderated fit",
+            "help": "Use the model output of moderate_treat"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "top_n",
+            "type": "int",
+            "help": "Maximum rows per contrast in the ranked table. Zero returns every row passing the table filters."
+          },
+          {
+            "name": "adjust_method",
+            "type": "choice",
+            "help": "Multiple-testing adjustment. Rankings adjust across all fitted features within a contrast. Calls use the chosen decision scope."
+          },
+          {
+            "name": "top_p",
+            "type": "dbl",
+            "help": "Maximum adjusted P value for inclusion in the ranked table."
+          },
+          {
+            "name": "top_lfc",
+            "type": "dbl",
+            "help": "Minimum absolute estimated log2 fold change for inclusion in the ranked table."
+          },
+          {
+            "name": "call_p",
+            "type": "dbl",
+            "help": "Maximum adjusted P value for directional decisions."
+          },
+          {
+            "name": "sort_by",
+            "type": "choice",
+            "help": "limma ranked table ordering within each contrast."
+          },
+          {
+            "name": "decision_method",
+            "type": "choice",
+            "help": "Multiple-testing scope for decideTests. Separate adjusts each contrast and global adjusts across all contrast-feature tests."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "ranked",
+            "description": "One ranked record per reported feature and contrast. Each contrast has its own rank and adjusted P values.",
+            "columns": [
+              {
+                "name": "contrast",
+                "type": "character",
+                "description": "Contrast identifier, or original coefficient name without a contrast table."
+              },
+              {
+                "name": "feature_id",
+                "type": "character",
+                "description": "Original fitted gene or feature identifier."
+              },
+              {
+                "name": "rank",
+                "type": "integer",
+                "description": "One-based position in this contrast's filtered ranked table."
+              },
+              {
+                "name": "log_fc",
+                "type": "double",
+                "description": "Estimated log2 fold change when using log2 expression and a fold-change contrast."
+              },
+              {
+                "name": "average_expression",
+                "type": "double",
+                "description": "Average expression on the input scale."
+              },
+              {
+                "name": "statistic",
+                "type": "double",
+                "description": "limma moderated test statistic."
+              },
+              {
+                "name": "p_value",
+                "type": "double",
+                "description": "Unadjusted test P value."
+              },
+              {
+                "name": "adjusted_p",
+                "type": "double",
+                "description": "P value adjusted within this contrast over all fitted features."
+              }
+            ]
+          },
+          {
+            "name": "decisions",
+            "description": "Directional calls for every fitted feature in every evaluated contrast, before ranked-table filtering.",
+            "columns": [
+              {
+                "name": "contrast",
+                "type": "character",
+                "description": "Contrast identifier, or original coefficient name without a contrast table."
+              },
+              {
+                "name": "feature_id",
+                "type": "character",
+                "description": "Original fitted gene or feature identifier."
+              },
+              {
+                "name": "decision",
+                "type": "integer",
+                "description": "Down (-1), no directional call (0) or up (+1) by limma's directional test."
+              }
+            ]
+          }
+        ]
+      },
+      "self_linked_contained_model_reads": [
+        {
+          "name": "fitted_model",
+          "reader": "read_self_linked_contained_model_payload",
+          "allowed_models": [
+            {
+              "engine": "limma",
+              "model_type": "limma_treat_v1"
+            }
+          ],
+          "linkage_policy": "authenticated_existing_source_and_cell_linkage_v1",
+          "call_discipline": "exactly_once",
+          "maximum_file_count": 8,
+          "maximum_total_bytes": 268435456,
+          "input": "model"
+        }
+      ]
+    },
+    {
+      "name": "top_table",
+      "qualified_name": "scwblimma::top_table",
+      "title": "Rank genes with limma topTable",
+      "description": "Rank a single coefficient by moderated t evidence or use the joint F test for multiple coefficients. Each selected coefficient has one row per ranked gene.",
+      "runner": ".run_top_table",
+      "dependencies": [
+        {
+          "disposition": "required",
+          "import_probe": "wb_prim_model_ref",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "requirement_id": "scworkbench_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.15"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "validate_library_sizes",
+          "kind": "r_package",
+          "name": "scwbBioc",
+          "requirement_id": "scwbbioc_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.2"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "voomWithQualityWeights",
+          "kind": "r_package",
+          "name": "limma",
+          "requirement_id": "limma_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=3.64.3"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "mixedModel2Fit",
+          "kind": "r_package",
+          "name": "statmod",
+          "requirement_id": "statmod_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.5.0"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "digest",
+          "kind": "r_package",
+          "name": "digest",
+          "requirement_id": "digest_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.6.0"
+          }
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "coef": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "default": null
+          },
+          "by_index": {
+            "type": "boolean",
+            "default": false
+          },
+          "number": {
+            "type": "integer",
+            "default": 10,
+            "minimum": -1,
+            "maximum": 2147483647
+          },
+          "adjust_method": {
+            "type": "string",
+            "default": "BH",
+            "enum": [
+              "BH",
+              "BY",
+              "holm",
+              "bonferroni",
+              "none"
+            ]
+          },
+          "sort_by": {
+            "type": "string",
+            "default": "B",
+            "enum": [
+              "B",
+              "F",
+              "P",
+              "t",
+              "logFC",
+              "AveExpr",
+              "none"
+            ]
+          },
+          "p_value": {
+            "type": "number",
+            "default": 1.0,
+            "minimum": 0.0,
+            "maximum": 1.0
+          },
+          "lfc": {
+            "type": "number",
+            "default": 0.0,
+            "minimum": 0.0,
+            "maximum": 1000.0
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "fit",
+          "kind": "model_ref",
+          "participation": "reference",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "ranked",
+          "kind": "obs_table",
+          "entity_kind": "feature_contrast",
+          "table_type": "limma_top_table_v1"
+        }
+      ],
+      "promotion_closure": {
+        "ranked": [
+          "ranked"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "topTable",
+          "rank",
+          "differential expression"
+        ],
+        "inputs": [
+          {
+            "name": "fit",
+            "label": "Moderated model",
+            "help": "Use the model from eBayes or treat."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "coef",
+            "type": "string_vec",
+            "help": "Coefficient names or one-based indices encoded as strings. Omit for limma defaults."
+          },
+          {
+            "name": "by_index",
+            "type": "bool",
+            "help": "Interpret coef entries as one-based column indices."
+          },
+          {
+            "name": "number",
+            "type": "int",
+            "help": "Maximum ranked genes. Use -1 for all genes."
+          },
+          {
+            "name": "adjust_method",
+            "type": "choice",
+            "help": "Multiple-testing adjustment. Rankings adjust across all fitted features within a contrast. Calls use the chosen decision scope."
+          },
+          {
+            "name": "sort_by",
+            "type": "choice",
+            "help": "Native sorting method. Select P for treat."
+          },
+          {
+            "name": "p_value",
+            "type": "dbl",
+            "help": "Maximum adjusted P value for inclusion in the ranked table."
+          },
+          {
+            "name": "lfc",
+            "type": "dbl",
+            "help": "Minimum absolute estimated log2 fold change for inclusion in the ranked table."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "ranked",
+            "description": "Rows share rank, F statistic and P values within a joint test. B is absent for joint and treat tests.",
+            "columns": [
+              {
+                "name": "contrast",
+                "type": "character",
+                "description": "Contrast identifier, or original coefficient name without a contrast table."
+              },
+              {
+                "name": "feature_id",
+                "type": "character",
+                "description": "Original fitted gene or feature identifier."
+              },
+              {
+                "name": "rank",
+                "type": "integer",
+                "description": "Gene rank in the selected test."
+              },
+              {
+                "name": "log_fc",
+                "type": "double",
+                "description": "Estimated coefficient."
+              },
+              {
+                "name": "average_expression",
+                "type": "double",
+                "description": "Mean expression."
+              },
+              {
+                "name": "statistic",
+                "type": "double",
+                "description": "Moderated t or joint F statistic."
+              },
+              {
+                "name": "test",
+                "type": "character",
+                "description": "Test statistic family."
+              },
+              {
+                "name": "p_value",
+                "type": "double",
+                "description": "Raw P value."
+              },
+              {
+                "name": "adjusted_p",
+                "type": "double",
+                "description": "Adjusted P value."
+              },
+              {
+                "name": "log_odds",
+                "type": "double",
+                "description": "Posterior log odds where available, otherwise missing."
+              }
+            ]
+          }
+        ]
+      },
+      "self_linked_contained_model_reads": [
+        {
+          "name": "fitted_model",
+          "reader": "read_self_linked_contained_model_payload",
+          "allowed_models": [
+            {
+              "engine": "limma",
+              "model_type": "limma_ebayes_v1"
+            },
+            {
+              "engine": "limma",
+              "model_type": "limma_treat_v1"
+            }
+          ],
+          "linkage_policy": "authenticated_existing_source_and_cell_linkage_v1",
+          "call_discipline": "exactly_once",
+          "maximum_file_count": 8,
+          "maximum_total_bytes": 268435456,
+          "input": "fit"
+        }
+      ]
+    },
+    {
+      "name": "decide_tests",
+      "qualified_name": "scwblimma::decide_tests",
+      "title": "Classify differential expression with limma decideTests",
+      "description": "Apply directional testing to the complete moderated model independently of ranking.",
+      "runner": ".run_decide_tests",
+      "dependencies": [
+        {
+          "disposition": "required",
+          "import_probe": "wb_prim_model_ref",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "requirement_id": "scworkbench_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.15"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "validate_library_sizes",
+          "kind": "r_package",
+          "name": "scwbBioc",
+          "requirement_id": "scwbbioc_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.2"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "voomWithQualityWeights",
+          "kind": "r_package",
+          "name": "limma",
+          "requirement_id": "limma_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=3.64.3"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "mixedModel2Fit",
+          "kind": "r_package",
+          "name": "statmod",
+          "requirement_id": "statmod_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.5.0"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "digest",
+          "kind": "r_package",
+          "name": "digest",
+          "requirement_id": "digest_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.6.0"
+          }
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "type": "string",
+            "default": "separate",
+            "enum": [
+              "separate",
+              "global",
+              "hierarchical",
+              "nestedF"
+            ]
+          },
+          "adjust_method": {
+            "type": "string",
+            "default": "BH",
+            "enum": [
+              "BH",
+              "BY",
+              "holm",
+              "bonferroni",
+              "none"
+            ]
+          },
+          "p_value": {
+            "type": "number",
+            "default": 0.05,
+            "minimum": 0.0,
+            "maximum": 1.0
+          },
+          "lfc": {
+            "type": "number",
+            "default": 0.0,
+            "minimum": 0.0,
+            "maximum": 1000.0
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "object",
+          "kind": "model_ref",
+          "participation": "reference",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "decisions",
+          "kind": "obs_table",
+          "entity_kind": "feature_contrast",
+          "table_type": "limma_decisions_v1"
+        }
+      ],
+      "promotion_closure": {
+        "decisions": [
+          "decisions"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "decideTests",
+          "directional calls"
+        ],
+        "inputs": [
+          {
+            "name": "object",
+            "label": "Moderated model",
+            "help": "Use the model from eBayes or treat."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "method",
+            "type": "choice",
+            "help": "Multiple testing scope."
+          },
+          {
+            "name": "adjust_method",
+            "type": "choice",
+            "help": "Multiple-testing adjustment. Rankings adjust across all fitted features within a contrast. Calls use the chosen decision scope."
+          },
+          {
+            "name": "p_value",
+            "type": "dbl",
+            "help": "Maximum adjusted P value for directional decisions."
+          },
+          {
+            "name": "lfc",
+            "type": "dbl",
+            "help": "Minimum absolute estimated fold change on the log scale."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "decisions",
+            "description": "Directional calls for every fitted feature in every evaluated contrast, before ranked-table filtering.",
+            "columns": [
+              {
+                "name": "contrast",
+                "type": "character",
+                "description": "Contrast identifier, or original coefficient name without a contrast table."
+              },
+              {
+                "name": "feature_id",
+                "type": "character",
+                "description": "Original fitted gene or feature identifier."
+              },
+              {
+                "name": "decision",
+                "type": "integer",
+                "description": "Down (-1), no directional call (0) or up (+1) by limma's directional test."
+              }
+            ]
+          }
+        ]
+      },
+      "self_linked_contained_model_reads": [
+        {
+          "name": "fitted_model",
+          "reader": "read_self_linked_contained_model_payload",
+          "allowed_models": [
+            {
+              "engine": "limma",
+              "model_type": "limma_ebayes_v1"
+            },
+            {
+              "engine": "limma",
+              "model_type": "limma_treat_v1"
+            }
+          ],
+          "linkage_policy": "authenticated_existing_source_and_cell_linkage_v1",
+          "call_discipline": "exactly_once",
+          "maximum_file_count": 8,
+          "maximum_total_bytes": 268435456,
+          "input": "object"
+        }
+      ]
+    },
+    {
+      "name": "evaluate_ebayes",
+      "qualified_name": "scwblimma::evaluate_ebayes",
+      "title": "Moderate variance with empirical Bayes",
+      "description": "Apply optional named contrasts and moderate the existing coefficients and standard errors. Publish a ranked table and directional decisions without refitting expression.",
+      "runner": ".run_evaluate_ebayes",
+      "dependencies": [
+        {
+          "disposition": "required",
+          "import_probe": "wb_prim_model_ref",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "requirement_id": "scworkbench_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.15"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "validate_library_sizes",
+          "kind": "r_package",
+          "name": "scwbBioc",
+          "requirement_id": "scwbbioc_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.2"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "voomWithQualityWeights",
+          "kind": "r_package",
+          "name": "limma",
+          "requirement_id": "limma_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=3.64.3"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "mixedModel2Fit",
+          "kind": "r_package",
+          "name": "statmod",
+          "requirement_id": "statmod_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.5.0"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "digest",
+          "kind": "r_package",
+          "name": "digest",
+          "requirement_id": "digest_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.6.0"
+          }
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "trend": {
+            "type": "boolean",
+            "default": false
+          },
+          "robust": {
+            "type": "boolean",
+            "default": false
+          },
+          "top_n": {
+            "type": "integer",
+            "default": 10,
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "adjust_method": {
+            "type": "string",
+            "default": "BH",
+            "enum": [
+              "BH",
+              "BY",
+              "holm",
+              "bonferroni",
+              "none"
+            ]
+          },
+          "top_p": {
+            "type": "number",
+            "default": 1.0,
+            "minimum": 0.0,
+            "maximum": 1.0
+          },
+          "top_lfc": {
+            "type": "number",
+            "default": 0.0,
+            "minimum": 0.0,
+            "maximum": 1000.0
+          },
+          "call_p": {
+            "type": "number",
+            "default": 0.05,
+            "minimum": 0.0,
+            "maximum": 1.0
+          },
+          "sort_by": {
+            "type": "string",
+            "default": "B",
+            "enum": [
+              "P",
+              "logFC",
+              "AveExpr",
+              "t",
+              "none",
+              "B"
+            ]
+          },
+          "decision_method": {
+            "type": "string",
+            "default": "separate",
+            "enum": [
+              "separate",
+              "global",
+              "hierarchical",
+              "nestedF"
+            ]
+          },
+          "proportion": {
+            "type": "number",
+            "default": 0.01,
+            "exclusiveMinimum": 0.0,
+            "maximum": 0.999999
+          }
+        },
+        "required": []
+      },
+      "inputs": [
+        {
+          "name": "fit",
+          "kind": "model_ref",
+          "participation": "reference",
+          "required": true
+        },
+        {
+          "name": "contrasts",
+          "kind": "obs_table",
+          "participation": "reference",
+          "required": false,
+          "table_contract": {
+            "type": "limma_contrasts_v1",
+            "columns": {
+              "contrast": "character",
+              "coefficient": "character",
+              "value": "double",
+              "design_digest": "character"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "ranked",
+          "kind": "obs_table",
+          "entity_kind": "feature_contrast",
+          "table_type": "limma_ebayes_rank_v1"
+        },
+        {
+          "name": "decisions",
+          "kind": "obs_table",
+          "entity_kind": "feature_contrast",
+          "table_type": "limma_decisions_v1"
+        }
+      ],
+      "promotion_closure": {
+        "ranked": [
+          "ranked"
+        ],
+        "decisions": [
+          "decisions"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "limma",
+          "differential expression",
+          "contrasts",
+          "ranked genes",
+          "empirical bayes"
+        ],
+        "inputs": [
+          {
+            "name": "fit",
+            "label": "Linear fit",
+            "help": "Unmoderated fit from lm_fit or contrast_fit, staged or retained. Apply new contrasts to the original lm_fit. The model carries the original fitted sample and feature axes."
+          },
+          {
+            "name": "contrasts",
+            "label": "Contrasts",
+            "help": "Optional contrast_matrix output from make_contrasts using the identical design. Omit or pass NULL to evaluate the supplied coefficients."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trend",
+            "type": "bool",
+            "help": "Model the empirical Bayes prior variance as a function of mean log expression."
+          },
+          {
+            "name": "robust",
+            "type": "bool",
+            "help": "Use limma's robust prior variance estimation."
+          },
+          {
+            "name": "top_n",
+            "type": "int",
+            "help": "Maximum rows per contrast in the ranked table. Zero returns every row passing the table filters."
+          },
+          {
+            "name": "adjust_method",
+            "type": "choice",
+            "help": "Multiple-testing adjustment. Rankings adjust across all fitted features within a contrast. Calls use the chosen decision scope."
+          },
+          {
+            "name": "top_p",
+            "type": "dbl",
+            "help": "Maximum adjusted P value for inclusion in the ranked table."
+          },
+          {
+            "name": "top_lfc",
+            "type": "dbl",
+            "help": "Minimum absolute estimated log2 fold change for inclusion in the ranked table."
+          },
+          {
+            "name": "call_p",
+            "type": "dbl",
+            "help": "Maximum adjusted P value for directional decisions."
+          },
+          {
+            "name": "sort_by",
+            "type": "choice",
+            "help": "limma ranked table ordering within each contrast."
+          },
+          {
+            "name": "decision_method",
+            "type": "choice",
+            "help": "Multiple-testing scope for decideTests. Separate adjusts each contrast and global adjusts across all contrast-feature tests."
+          },
+          {
+            "name": "proportion",
+            "type": "dbl",
+            "help": "Prior proportion of differentially expressed features for estimation of log odds."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "ranked",
+            "description": "One ranked record per reported feature and contrast. Each contrast has its own rank and adjusted P values.",
+            "columns": [
+              {
+                "name": "contrast",
+                "type": "character",
+                "description": "Contrast identifier, or original coefficient name without a contrast table."
+              },
+              {
+                "name": "feature_id",
+                "type": "character",
+                "description": "Original fitted gene or feature identifier."
+              },
+              {
+                "name": "rank",
+                "type": "integer",
+                "description": "One-based position in this contrast's filtered ranked table."
+              },
+              {
+                "name": "log_fc",
+                "type": "double",
+                "description": "Estimated log2 fold change when using log2 expression and a fold-change contrast."
+              },
+              {
+                "name": "average_expression",
+                "type": "double",
+                "description": "Average expression on the input scale."
+              },
+              {
+                "name": "statistic",
+                "type": "double",
+                "description": "limma moderated test statistic."
+              },
+              {
+                "name": "p_value",
+                "type": "double",
+                "description": "Unadjusted test P value."
+              },
+              {
+                "name": "adjusted_p",
+                "type": "double",
+                "description": "P value adjusted within this contrast over all fitted features."
+              },
+              {
+                "name": "log_odds",
+                "type": "double",
+                "description": "Empirical Bayes log odds of differential expression."
+              }
+            ]
+          },
+          {
+            "name": "decisions",
+            "description": "Directional calls for every fitted feature in every evaluated contrast, before ranked-table filtering.",
+            "columns": [
+              {
+                "name": "contrast",
+                "type": "character",
+                "description": "Contrast identifier, or original coefficient name without a contrast table."
+              },
+              {
+                "name": "feature_id",
+                "type": "character",
+                "description": "Original fitted gene or feature identifier."
+              },
+              {
+                "name": "decision",
+                "type": "integer",
+                "description": "Down (-1), no directional call (0) or up (+1) by limma's directional test."
+              }
+            ]
+          }
+        ]
+      },
+      "self_linked_contained_model_reads": [
+        {
+          "name": "fitted_model",
+          "reader": "read_self_linked_contained_model_payload",
+          "allowed_models": [
+            {
+              "engine": "limma",
+              "model_type": "limma_marraylm_v1"
+            }
+          ],
+          "linkage_policy": "authenticated_existing_source_and_cell_linkage_v1",
+          "call_discipline": "exactly_once",
+          "maximum_file_count": 8,
+          "maximum_total_bytes": 268435456,
+          "input": "fit"
+        }
+      ]
+    },
+    {
+      "name": "evaluate_treat",
+      "qualified_name": "scwblimma::evaluate_treat",
+      "title": "Test against a minimum effect using treat",
+      "description": "Apply optional named contrasts and moderate the existing coefficients and standard errors. Publish a ranked table and directional decisions without refitting expression.",
+      "runner": ".run_evaluate_treat",
+      "dependencies": [
+        {
+          "disposition": "required",
+          "import_probe": "wb_prim_model_ref",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "requirement_id": "scworkbench_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.15"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "validate_library_sizes",
+          "kind": "r_package",
+          "name": "scwbBioc",
+          "requirement_id": "scwbbioc_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.2"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "voomWithQualityWeights",
+          "kind": "r_package",
+          "name": "limma",
+          "requirement_id": "limma_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=3.64.3"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "mixedModel2Fit",
+          "kind": "r_package",
+          "name": "statmod",
+          "requirement_id": "statmod_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.5.0"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "digest",
+          "kind": "r_package",
+          "name": "digest",
+          "requirement_id": "digest_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.6.0"
+          }
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "trend": {
+            "type": "boolean",
+            "default": false
+          },
+          "robust": {
+            "type": "boolean",
+            "default": false
+          },
+          "top_n": {
+            "type": "integer",
+            "default": 10,
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "adjust_method": {
+            "type": "string",
+            "default": "BH",
+            "enum": [
+              "BH",
+              "BY",
+              "holm",
+              "bonferroni",
+              "none"
+            ]
+          },
+          "top_p": {
+            "type": "number",
+            "default": 1.0,
+            "minimum": 0.0,
+            "maximum": 1.0
+          },
+          "top_lfc": {
+            "type": "number",
+            "default": 0.0,
+            "minimum": 0.0,
+            "maximum": 1000.0
+          },
+          "call_p": {
+            "type": "number",
+            "default": 0.05,
+            "minimum": 0.0,
+            "maximum": 1.0
+          },
+          "sort_by": {
+            "type": "string",
+            "default": "P",
+            "enum": [
+              "P",
+              "logFC",
+              "AveExpr",
+              "t",
+              "none"
+            ]
+          },
+          "decision_method": {
+            "type": "string",
+            "default": "separate",
+            "enum": [
+              "separate",
+              "global"
+            ]
+          },
+          "lfc": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1000.0
+          }
+        },
+        "required": [
+          "lfc"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "fit",
+          "kind": "model_ref",
+          "participation": "reference",
+          "required": true
+        },
+        {
+          "name": "contrasts",
+          "kind": "obs_table",
+          "participation": "reference",
+          "required": false,
+          "table_contract": {
+            "type": "limma_contrasts_v1",
+            "columns": {
+              "contrast": "character",
+              "coefficient": "character",
+              "value": "double",
+              "design_digest": "character"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "ranked",
+          "kind": "obs_table",
+          "entity_kind": "feature_contrast",
+          "table_type": "limma_treat_rank_v1"
+        },
+        {
+          "name": "decisions",
+          "kind": "obs_table",
+          "entity_kind": "feature_contrast",
+          "table_type": "limma_decisions_v1"
+        }
+      ],
+      "promotion_closure": {
+        "ranked": [
+          "ranked"
+        ],
+        "decisions": [
+          "decisions"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "limma",
+          "differential expression",
+          "contrasts",
+          "ranked genes",
+          "minimum effect"
+        ],
+        "inputs": [
+          {
+            "name": "fit",
+            "label": "Linear fit",
+            "help": "Unmoderated fit from lm_fit or contrast_fit, staged or retained. Apply new contrasts to the original lm_fit. The model carries the original fitted sample and feature axes."
+          },
+          {
+            "name": "contrasts",
+            "label": "Contrasts",
+            "help": "Optional contrast_matrix output from make_contrasts using the identical design. Omit or pass NULL to evaluate the supplied coefficients."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trend",
+            "type": "bool",
+            "help": "Model the empirical Bayes prior variance as a function of mean log expression."
+          },
+          {
+            "name": "robust",
+            "type": "bool",
+            "help": "Use limma's robust prior variance estimation."
+          },
+          {
+            "name": "top_n",
+            "type": "int",
+            "help": "Maximum rows per contrast in the ranked table. Zero returns every row passing the table filters."
+          },
+          {
+            "name": "adjust_method",
+            "type": "choice",
+            "help": "Multiple-testing adjustment. Rankings adjust across all fitted features within a contrast. Calls use the chosen decision scope."
+          },
+          {
+            "name": "top_p",
+            "type": "dbl",
+            "help": "Maximum adjusted P value for inclusion in the ranked table."
+          },
+          {
+            "name": "top_lfc",
+            "type": "dbl",
+            "help": "Minimum absolute estimated log2 fold change for inclusion in the ranked table."
+          },
+          {
+            "name": "call_p",
+            "type": "dbl",
+            "help": "Maximum adjusted P value for directional decisions."
+          },
+          {
+            "name": "sort_by",
+            "type": "choice",
+            "help": "limma ranked table ordering within each contrast."
+          },
+          {
+            "name": "decision_method",
+            "type": "choice",
+            "help": "Multiple-testing scope for decideTests. Separate adjusts each contrast and global adjusts across all contrast-feature tests."
+          },
+          {
+            "name": "lfc",
+            "type": "dbl",
+            "help": "Minimum absolute true log2 fold change tested by treat."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "ranked",
+            "description": "One ranked record per reported feature and contrast. Each contrast has its own rank and adjusted P values.",
+            "columns": [
+              {
+                "name": "contrast",
+                "type": "character",
+                "description": "Contrast identifier, or original coefficient name without a contrast table."
+              },
+              {
+                "name": "feature_id",
+                "type": "character",
+                "description": "Original fitted gene or feature identifier."
+              },
+              {
+                "name": "rank",
+                "type": "integer",
+                "description": "One-based position in this contrast's filtered ranked table."
+              },
+              {
+                "name": "log_fc",
+                "type": "double",
+                "description": "Estimated log2 fold change when using log2 expression and a fold-change contrast."
+              },
+              {
+                "name": "average_expression",
+                "type": "double",
+                "description": "Average expression on the input scale."
+              },
+              {
+                "name": "statistic",
+                "type": "double",
+                "description": "limma moderated test statistic."
+              },
+              {
+                "name": "p_value",
+                "type": "double",
+                "description": "Unadjusted test P value."
+              },
+              {
+                "name": "adjusted_p",
+                "type": "double",
+                "description": "P value adjusted within this contrast over all fitted features."
+              }
+            ]
+          },
+          {
+            "name": "decisions",
+            "description": "Directional calls for every fitted feature in every evaluated contrast, before ranked-table filtering.",
+            "columns": [
+              {
+                "name": "contrast",
+                "type": "character",
+                "description": "Contrast identifier, or original coefficient name without a contrast table."
+              },
+              {
+                "name": "feature_id",
+                "type": "character",
+                "description": "Original fitted gene or feature identifier."
+              },
+              {
+                "name": "decision",
+                "type": "integer",
+                "description": "Down (-1), no directional call (0) or up (+1) by limma's directional test."
+              }
+            ]
+          }
+        ]
+      },
+      "self_linked_contained_model_reads": [
+        {
+          "name": "fitted_model",
+          "reader": "read_self_linked_contained_model_payload",
+          "allowed_models": [
+            {
+              "engine": "limma",
+              "model_type": "limma_marraylm_v1"
+            }
+          ],
+          "linkage_policy": "authenticated_existing_source_and_cell_linkage_v1",
+          "call_discipline": "exactly_once",
+          "maximum_file_count": 8,
+          "maximum_total_bytes": 268435456,
+          "input": "fit"
+        }
+      ]
+    }
+  ],
+  "package": {
+    "name": "scwbLimma",
+    "version": "0.3.1"
+  },
+  "schema_version": "scworkbench.operation_pack.current"
+}

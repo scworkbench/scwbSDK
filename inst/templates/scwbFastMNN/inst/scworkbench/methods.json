@@ -1,0 +1,29 @@
+{
+  "scwbfastmnn::fast_mnn": {
+    "purpose": "Construct a batch-corrected space for comparing selected single cells across technical batches.",
+    "assumptions": "Use comparable log1p-normalized RNA for shared genes. At least two batches are required and each must contain more than k selected cells. Batches should share biological populations, and technical shifts should be largely orthogonal to biological variation.",
+    "algorithm": "batchelor fastMNN performs multi-batch PCA, finds cross-batch mutual nearest neighbours, orthogonalizes against the mean batch shift, and applies local distance-weighted corrections in PCA space.",
+    "definition": "A pair is mutual when each member appears among the other member's k nearest neighbours across the current merge boundary. Local correction weights use batchelor's tricube kernel with bandwidth defined by ndist times the median distance. Each step adds the next batch to the accumulated reference.",
+    "outputs": "A cell-by-component corrected space and a merge-step table with reference batch labels, the added batch, mutual pairs, relative batch-effect magnitude and skip status. Inspect the merge table alongside the space. Neighbour counts alone cannot establish biological fidelity.",
+    "computation": "Read bounded cell blocks, assemble the selected assay in memory and run batchelor with its default PCA, nearest-neighbour and serial execution backends. Total fit memory depends on the selected genes and cells as well as method buffers.",
+    "reproducibility": "Supply the same cell and gene order, batch labels and progression, method parameters, seed and dependency versions. The local seed is restored after fitting. Default batch order is a radix sort of the admitted labels.",
+    "compatibility": "Accepts scwbRNA's log1p_relative_counts output and emits a native space compatible with Euclidean cell-neighbour operations. Effective cells are the intersection of the requested cells and input coverage, in the engine's effective order.",
+    "limitations": "The wrapper exposes a progressive fit with a fixed neighbour count and basic merge diagnostics. Corrected dimensions are intended for cell-level comparisons. Gene-level inference requires expression measurements. Confounding of biological population and technical batch can produce misleading correction.",
+    "references": "batchelor 1.24.0, fastMNN help, and Haghverdi et al. (2018), Nature Biotechnology, doi:10.1038/nbt.4091.",
+    "capabilities": {"domain": "rna", "transformation": "batch_correction"},
+    "validation": [{
+      "reference": "Direct batchelor 1.24.0 fastMNN on a log1p-normalized matrix",
+      "scope": "Synthetic shared cell populations across three batches, with reordered selected cells and multiple read chunks",
+      "check": "reference_agreement",
+      "result": "Check corrected coordinates, inter-cell distances, merge order, pair counts, effect sizes and skip flags against direct batchelor output.",
+      "tolerance": "Absolute error at most 1e-10 for floating-point outputs. Exact identifiers, counts and flags.",
+      "limitations": "The synthetic fixture exercises integration mechanics and numerical fidelity for the tested settings. Biological performance and large inputs require separate evaluation."
+    }, {
+      "reference": "Native scwbRNA normalization and scwbRepresentation neighbour search",
+      "scope": "Synthetic sparse RNA counts through normalization, correction, neighbour search, retention and fresh-client retrieval",
+      "check": "composition",
+      "result": "Check downstream neighbour distances, merge companion retention and persisted corrected coordinates.",
+      "tolerance": "Absolute error at most 1e-10 for floating-point outputs. Exact identifiers."
+    }]
+  }
+}

@@ -1,0 +1,2 @@
+operation	file	arguments
+scwbfastmnn::fast_mnn	fast_mnn.R	d,k,batch_order
