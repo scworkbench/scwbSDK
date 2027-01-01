@@ -1,7 +1,7 @@
 Package: scwbSDK
 Title: Compile Operation Pack Declarations for scworkbench
 Version: 0.6.3
-Authors@R: person("Hendrik A.", "de Weerd", role = c("aut", "cre"), email = "dirkdeweerd.work@gmail.com")
+Authors@R: person("Hendrik", "de Weerd", role = c("aut", "cre"), email = "dirkdeweerd.work@gmail.com")
 Description: Development-time helpers for authoring scientific contracts,
     parameter schemas, operation help, promotion closures and registration.
     Generated R packs run with the existing scworkbench execution engine.
@@ -12,5 +12,5 @@ Imports: scworkbench (>= 0.1.15), jsonlite
 Suggests: scwbBioc (>= 0.1.2)
 NeedsCompilation: no
 Packaged: 2026-12-27 01:03:04 UTC; dirk
-Author: Hendrik A. de Weerd [aut, cre]
-Maintainer: Hendrik A. de Weerd <dirkdeweerd.work@gmail.com>
+Author: Hendrik de Weerd [aut, cre]
+Maintainer: Hendrik de Weerd <dirkdeweerd.work@gmail.com>
