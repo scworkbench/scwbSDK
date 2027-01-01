@@ -1,5 +1,8 @@
 # scwbSDK
 
+[Start here with scwbClient](https://github.com/scworkbench/scwbClient/blob/candidate/release-01/START-HERE.md) · Open a synthetic investigation and compare two analyses.
+
+
 Write one R declaration for each operation. Generate the current scworkbench manifest and the R registration function during development. Commit those two files with the declaration. An installed operation pack can run without scwbSDK.
 
 ## Build and test a learned space
